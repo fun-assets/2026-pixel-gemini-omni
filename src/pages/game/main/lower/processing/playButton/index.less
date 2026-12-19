@@ -1,0 +1,47 @@
+@import url('@/settings/global.css');
+
+.PlayButton {
+  @apply flex w-full flex-row justify-center;
+
+  // 折射層的 clip-path 裁不到 backdrop-filter，四角會露出方形殘影
+  .lgb-refract {
+    border-radius: 9999px;
+  }
+
+  .cta {
+    gap: 18px;
+
+    @apply relative flex h-full w-full flex-row items-center justify-center;
+
+    & > * {
+      @apply pointer-events-none;
+    }
+
+    & > div:nth-child(1) {
+      font-size: 36px;
+      line-height: 1;
+      letter-spacing: 8px;
+
+      @apply font-noto-sans-tc font-bold whitespace-nowrap text-white;
+    }
+
+    & > div:nth-child(2) {
+      width: 20px;
+      line-height: 0;
+
+      @img: '../../../../img/arrow.svg';
+
+      &::before {
+        padding-bottom: (unit(image-height(@img) / unit(image-width(@img))) * 100%);
+        background-image: url(@img);
+        content: '';
+
+        @apply inline-block w-full bg-contain bg-center bg-no-repeat;
+      }
+    }
+
+    &:active {
+      @apply bg-canyon-light;
+    }
+  }
+}

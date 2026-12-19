@@ -1,26 +1,5 @@
 @import url('@/settings/global.css');
 
 .Preview {
-  @apply relative h-full w-full;
-
-  .playArea {
-    // 壓暗畫面，讓白色按鈕在淺色影片上也看得清楚
-    background-color: rgba(0, 0, 0, 0.25);
-
-    @apply absolute inset-0 flex items-center justify-center;
-  }
-
-  // 折射層的 clip-path 裁不到 backdrop-filter，四角會露出方形殘影
-  .lgb-refract {
-    border-radius: 9999px;
-  }
-
-  .playIcon {
-    width: 130px;
-    height: 130px;
-    fill: #fff;
-    stroke: #fff;
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-  }
+  @apply h-full w-full;
 }

@@ -1,13 +1,26 @@
 @import url('@/settings/global.css');
+@import url('@/settings/config.less');
 
 .Processing {
-  padding-bottom: 10%;
+  padding: @InnerBorder 0 @InnerBorder @InnerBorder;
 
-  gap: 3%;
-  @apply flex h-full w-full flex-col items-center justify-center;
+  @apply h-full w-full;
+
+  .leftSide {
+    @apply h-full w-full overflow-hidden rounded-4xl;
+
+    & > video {
+      @apply block h-full w-full object-cover;
+    }
+  }
+
+  .rightSide {
+    gap: 2%;
+    @apply flex h-full w-full flex-col items-center justify-center;
+  }
 
   .h1 {
-    width: 523 / 978 * 100%;
+    width: 417 / 527 * 100%;
 
     @img: './img/h1.svg';
 
@@ -21,7 +34,7 @@
   }
 
   .h2 {
-    width: 250 / 978 * 100%;
+    width: 193 / 527 * 100%;
 
     @img: './img/h2.svg';
 
@@ -37,7 +50,7 @@
   .barArea {
     position: relative;
     margin-top: 3%;
-    width: 780 / 978 * 100%;
+    width: 410 / 527 * 100%;
   }
 
   .bar {

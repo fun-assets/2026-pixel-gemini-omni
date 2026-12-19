@@ -25,7 +25,9 @@ const RetryNotice = memo(({ attempt, total, retryAt }: TVideoRetry) => {
         {secondsLeft > 0
           ? `目前使用人數較多，${secondsLeft} 秒後自動重試`
           : '自動重試中，正在重新產生影片'}
-        （{attempt}／{total}）
+        <span className='whitespace-nowrap'>
+          （{attempt}／{total}）
+        </span>
       </div>
     </div>
   );

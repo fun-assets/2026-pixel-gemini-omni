@@ -1,14 +1,17 @@
-import { GameContext, GameLowerStepType } from '@/pages/game/config';
-import { memo, useContext, useEffect } from 'react';
-import './index.less';
+import Columns from '@/components/columns';
+import { GameContext } from '@/pages/game/config';
 import useTween, { Bezier } from 'lesca-use-tween';
+import { memo, useContext, useEffect, useState } from 'react';
+import './index.less';
+import PlayButton from './playButton';
 import RetryNotice from './retryNotice';
 
 const GENERATE_DURATION = 130000;
 
 const Processing = memo(() => {
-  const [{ generatedVideo, videoRetry }, setState] = useContext(GameContext);
+  const [{ generatedVideo, videoRetry }] = useContext(GameContext);
   const [style, setStyle] = useTween({ width: '0%' });
+  const [isFinished, setIsFinished] = useState(false);
 
   useEffect(() => {
     if (generatedVideo) return;
@@ -23,9 +26,7 @@ const Processing = memo(() => {
         { width: '100%' },
         {
           duration: 100,
-          onEnd: () => {
-            setState((S) => ({ ...S, step: GameLowerStepType.preview }));
-          },
+          onEnd: () => setIsFinished(true),
         },
       );
     }
@@ -33,14 +34,32 @@ const Processing = memo(() => {
 
   return (
     <div className='Processing'>
-      <div className='h1' />
-      <div className='h2' />
-      <div className='barArea'>
-        <div className='bar'>
-          <div style={style} />
-        </div>
-        {videoRetry && !generatedVideo && <RetryNotice {...videoRetry} />}
-      </div>
+      <Columns
+        gap='0'
+        leftNode={
+          <div className='leftSide'>
+            <video src='videos/processing.mp4' muted loop autoPlay playsInline />
+          </div>
+        }
+        rightNode={
+          <div className='rightSide'>
+            {isFinished ? (
+              <PlayButton />
+            ) : (
+              <>
+                <div className='h1' />
+                <div className='h2' />
+                <div className='barArea'>
+                  <div className='bar'>
+                    <div style={style} />
+                  </div>
+                  {videoRetry && !generatedVideo && <RetryNotice {...videoRetry} />}
+                </div>
+              </>
+            )}
+          </div>
+        }
+      />
     </div>
   );
 });
