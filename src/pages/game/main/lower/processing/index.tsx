@@ -6,7 +6,7 @@ import './index.less';
 import PlayButton from './playButton';
 import RetryNotice from './retryNotice';
 
-const GENERATE_DURATION = 130000;
+const GENERATE_DURATION = 220000;
 
 const Processing = memo(() => {
   const [{ generatedVideo, videoRetry }] = useContext(GameContext);
