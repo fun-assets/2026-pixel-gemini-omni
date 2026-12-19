@@ -113,7 +113,7 @@ const Entry = () => {
                   playsInline
                   loop
                   autoPlay
-                  src='videos/entry.mp4'
+                  src='videos/entry-xmas.mp4'
                   className='h-full w-full object-cover'
                 />
               </div>
