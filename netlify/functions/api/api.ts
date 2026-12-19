@@ -115,9 +115,15 @@ const toPublicPath = (filePath: string) => {
 };
 
 // --- Omni 影片（Interactions API）---
-// omni Interactions 只支援 global/us/eu；此模型固定輸出 720p 16:9、8 秒、含音訊。
-const OMNI_MODEL = 'gemini-omni-flash-preview';
+// 1.2 支援 3–15 秒、360p–4K、16:9／9:16、含音訊；解析度未指定時為 720p。
+const OMNI_MODEL = 'gemini-omni-1.2-flash';
 const OMNI_LOCATION = 'global';
+const OMNI_VIDEO_FORMAT = {
+  type: 'video' as const,
+  delivery: 'inline' as const, // 影片要存成本機檔案，需直接回傳 bytes
+  aspect_ratio: '9:16' as const,
+  duration: '10s', // 3s–15s
+};
 
 type OmniVideo = { videoBytes?: string; uri?: string };
 
@@ -429,6 +435,7 @@ router.post(`/${REST_PATH.generateVideo}`, async (req, res) => {
         { type: 'image', data: imageBytes, mime_type: mimeType },
         { type: 'text', text: `強制生成9/16的直式影片。${prompt}` },
       ],
+      response_format: [OMNI_VIDEO_FORMAT],
       stream: true,
       ...(seed !== undefined ? { generation_config: { seed } } : {}),
     })) as any;
@@ -449,7 +456,8 @@ router.post(`/${REST_PATH.generateVideo}`, async (req, res) => {
         if (event.event_type === 'interaction.created') {
           interactionId = event.interaction?.id ?? '';
         } else if (event.event_type === 'step.delta' && event.delta?.type === 'video') {
-          if (event.delta.data) videoBytes += event.delta.data;
+          // 每個 video delta 都是完整影片，不可串接
+          if (event.delta.data) videoBytes = event.delta.data;
           if (event.delta.uri) videoUri = event.delta.uri;
         } else if (event.event_type === 'step.stop' && event.step?.error) {
           failure = event.step.error;
