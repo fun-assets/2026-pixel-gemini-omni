@@ -19,6 +19,7 @@
 - [常見修改](#常見修改)
 - [URL 參數](#url-參數)
 - [陷阱](#陷阱)
+- [疑難排解](#疑難排解)
 - [已知現況](#已知現況)
 
 ## 目錄結構
@@ -166,6 +167,25 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 - **全域 reducer 會合併舊值。** 開 Modal 時把 `title`、`body`、`label`、`onClose` 全部帶齊，否則會沿用上一個 Modal 的內容與 callback。
 - **`useTracker` 的 pageView 只在 localhost 送出**，`track()` 則任何網域都會送。
 - **`omni-api-*.json` 與 `.env.local` 是憑證**，已被 gitignore；保持不讀取、不提交。
+
+## 疑難排解
+
+### 影片已生成，前端卻顯示「暫停服務，請洽門市人員協助狀況排除」
+
+**症狀**：終端機出現 `Task timed out after 30.00 seconds` 與 `Response with status 500`，之後仍印出「影片生成完成」。「再試一次」的額度還在時，前端會先顯示「AI靈感發想中，請再試一次」。
+
+**原因**：Netlify CLI 的同步函式逾時預設 30 秒。生成超過 30 秒時，CLI 先回 500，前端便當成失敗；後端其實會繼續跑完。本專案沒有連結 Netlify site，`netlify.toml` 也沒有可調整的設定。
+
+**修法**：直接改全域 `netlify-cli` 套件，不改專案程式碼。
+
+1. 用 `node -v` 確認目前的 Node 版本，打開 `~/.nvm/versions/node/<版本>/lib/node_modules/netlify-cli/dist/utils/dev.js`。
+2. 備份成同資料夾的 `dev.js.bak`。
+3. 把 `SYNCHRONOUS_FUNCTION_TIMEOUT` 從 `30` 改為 `90`（秒）。
+4. 重啟 `npm run serve`，並重新整理前端頁面。
+
+**何時要重做**：切換 Node 版本、更新或重裝 `netlify-cli`、換一台機器。每個 Node 版本各有一份 CLI，要改正在使用的那一份。
+
+**修改紀錄**：v25.9.0（netlify-cli 27.12.1）先前已改；v27.0.0-alpha.0.0.0（netlify-cli 27.29.0）於 2026-12-19 改好。
 
 ## 已知現況
 
