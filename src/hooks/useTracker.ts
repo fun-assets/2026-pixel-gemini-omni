@@ -1,5 +1,5 @@
 import { REST_PATH } from '@/settings/config';
-import Fetcher from 'lesca-fetcher';
+import postApi from './postApi';
 import { useContext, useEffect } from 'react';
 import { IRespond, SETTING, TType } from '../../setting';
 import { Context } from '@/settings/constant';
@@ -16,7 +16,7 @@ type TrackerPayload = Omit<Extract<TType, { pageName: string }>, 'timestamp' | '
 const fetchTracker = async (argument: TArgument) => {
   if (QueryString.get('db')) return;
 
-  const respond = (await Fetcher.post(REST_PATH.tracking, argument)) as IRespond;
+  const respond = (await postApi(REST_PATH.tracking, argument)) as IRespond;
   return respond;
 };
 

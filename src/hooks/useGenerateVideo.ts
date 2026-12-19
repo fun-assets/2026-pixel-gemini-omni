@@ -1,7 +1,7 @@
 import { createElement, useContext, useRef, useState } from 'react';
 import CountdownMessage from '@/components/countdownMessage';
 import { Context } from '@/settings/constant';
-import Fetcher from 'lesca-fetcher';
+import postApi from './postApi';
 import { ERROR_HANDLING, GameStyles, RATE_LIMIT_RETRY, REST_PATH } from '@/settings/config';
 import { ActionType, TVideoResponse } from '@/settings/type';
 import reportError, { TRound } from './reportError';
@@ -90,7 +90,7 @@ const useGenerateVideo = () => {
     const { onFail, isActive, onRetry } = options;
     const style = getStyleName(argument.prompt);
     try {
-      const respond = (await Fetcher.post(REST_PATH.generateVideo, argument)) as TVideoResponse;
+      const respond = (await postApi(REST_PATH.generateVideo, argument)) as TVideoResponse;
       if (respond.res) {
         if (isActive()) setState(respond);
         return;

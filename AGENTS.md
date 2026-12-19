@@ -50,7 +50,7 @@ src/pages/game/
 
 Game 依賴的外部檔案
 ├── src/settings/        config.ts（風格、API 路徑、QR 網址）、prompt.tsx、constant.ts（全域 Context、seed）
-├── src/hooks/           useSaveImage、useGenerateVideo、useLocalVideoUpload、useVideoOperation、useTracker、reportError
+├── src/hooks/           useSaveImage、useGenerateVideo、useLocalVideoUpload、useVideoOperation、useTracker、reportError、postApi
 ├── src/components/      tweenProvider、LiquidGlassButton、sounds、modal、countdownMessage、debug、
 │                        container、blockquote、section、columns、processing
 ├── src/pages/download/、src/pages/apps/   QR code 掃描後的手機頁
@@ -169,6 +169,21 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 | `?debug=1` | 上方改為 seed 面板，可即時改各風格的 seed       |
 | `?error=1` | 初始 step 為 `error`（仍須先過 `webcamPicker`） |
 | `?db=1`    | 停止送出 tracking 與錯誤紀錄                    |
+| `?mock=`   | 模擬錯誤，供錄影示範，見下方                    |
+
+### 模擬錯誤（`?mock=`）
+
+只能用 `localhost` 開啟。期間不呼叫任何 API、不計費，也不寫 tracking 與錯誤紀錄；打錯值時視為 `error`。
+
+| 值          | 情境                                         |
+| ----------- | -------------------------------------------- |
+| `copyright` | 版權封鎖，回 `entry` 並顯示 30 秒 Modal      |
+| `busy`      | 429，倒數 5 秒重試一次後成功，播放風格示意片 |
+| `busy-fail` | 429，重試 3 次都失敗，回 `entry`             |
+| `error`     | 其他錯誤，直接回 `entry`                     |
+| `camera`    | 相機異常，停在 `error`                       |
+
+實作在 `src/hooks/postApi.ts`。體驗流程新增 API 呼叫時要用 `postApi`，不要直接用 `Fetcher.post`，否則模擬時會打到真的 API。模擬回應會等進入 `processing` 才開始計時。
 
 ## 陷阱
 

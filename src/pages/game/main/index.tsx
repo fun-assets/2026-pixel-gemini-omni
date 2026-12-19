@@ -1,5 +1,6 @@
 import Blockquote from '@/components/blockquote';
 import Section from '@/components/section';
+import { MOCK } from '@/hooks/postApi';
 import reportError from '@/hooks/reportError';
 import { track } from '@/hooks/useTracker';
 import { Context } from '@/settings/constant';
@@ -18,7 +19,9 @@ const Main = () => {
   const [{ step }, setState] = useContext(GameContext);
 
   useEffect(() => {
-    getVideoDevices()
+    const devicesPromise =
+      MOCK === 'camera' ? Promise.reject(new Error('[mock] 相機異常')) : getVideoDevices();
+    devicesPromise
       .then((devices) => {
         if (devices.length > 0) {
           setState((prev) => ({

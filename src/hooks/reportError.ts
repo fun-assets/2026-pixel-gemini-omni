@@ -1,5 +1,5 @@
 import { ERROR_HANDLING, REST_PATH } from '@/settings/config';
-import Fetcher from 'lesca-fetcher';
+import postApi from './postApi';
 import QueryString from 'lesca-url-parameters';
 import { SETTING, TErrorLog } from '../../setting';
 
@@ -43,7 +43,7 @@ const reportError = async ({ source, style, error }: TReport) => {
   };
 
   try {
-    const result = (await Fetcher.post(REST_PATH.insert, {
+    const result = (await postApi(REST_PATH.insert, {
       collection: SETTING.mongodb[2].collection,
       data,
     })) as { res: boolean; msg: string };

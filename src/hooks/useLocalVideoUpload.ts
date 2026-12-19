@@ -1,7 +1,7 @@
 import { ERROR_HANDLING, REST_PATH } from '@/settings/config';
 import { Context } from '@/settings/constant';
 import { ActionType } from '@/settings/type';
-import Fetcher from 'lesca-fetcher';
+import postApi from './postApi';
 import { useContext, useState } from 'react';
 import reportError, { TRound } from './reportError';
 
@@ -24,7 +24,7 @@ const useLocalVideoUpload = () => {
 
   const fetch = async (argument: { relativePath: string }, round: TRound) => {
     try {
-      const respond = (await Fetcher.post(REST_PATH.uploadLocalVideo, argument)) as any;
+      const respond = (await postApi(REST_PATH.uploadLocalVideo, argument)) as any;
       if (!respond.res) onError(respond, respond.msg, round);
       else if (round.isActive()) setState(respond);
     } catch (error) {

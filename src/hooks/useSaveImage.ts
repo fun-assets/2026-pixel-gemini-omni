@@ -1,7 +1,7 @@
 import { ERROR_HANDLING, REST_PATH } from '@/settings/config';
 import { Context } from '@/settings/constant';
 import { ActionType } from '@/settings/type';
-import Fetcher from 'lesca-fetcher';
+import postApi from './postApi';
 import { useContext, useState } from 'react';
 import { IRespond } from '../../setting';
 import reportError, { TRound } from './reportError';
@@ -27,7 +27,7 @@ const useSaveImage = () => {
 
   const fetch = async (argument: TArgument, round: TRound) => {
     try {
-      const respond = (await Fetcher.post(REST_PATH.saveImage, argument)) as IRespond;
+      const respond = (await postApi(REST_PATH.saveImage, argument)) as IRespond;
       if (!respond.res) {
         onError(respond, round);
         return;
