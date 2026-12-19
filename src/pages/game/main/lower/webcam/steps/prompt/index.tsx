@@ -42,7 +42,12 @@ const Prompt = memo(() => {
             duration: 500,
             easing: Bezier.inQuart,
             onEnd: () => {
-              setState((S) => ({ ...S, step: GameLowerStepType.processing }));
+              // 淡出途中可能已因錯誤或 home 鍵回到首頁，不能再切進 processing
+              setState((S) =>
+                S.step === GameLowerStepType.webcam
+                  ? { ...S, step: GameLowerStepType.processing }
+                  : S,
+              );
             },
           }}
         >

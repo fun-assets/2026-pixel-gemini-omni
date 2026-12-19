@@ -25,6 +25,14 @@ export const REST_PATH = {
 /** AI 生成影片的解析度。實測 '360p' 的生成時間與 '720p' 差不多。 */
 export const VIDEO_RESOLUTION: '360p' | '720p' | '1080p' | '4k' = '720p';
 
+/** 體驗流程出錯時（存照片、生成影片、上傳影片）的處理方式 */
+export const ERROR_HANDLING = {
+  /** 把錯誤寫進 MongoDB 的 errorLog */
+  saveToMongoDB: true,
+  /** true：直接回首頁。false：顯示「再試一次」、「暫停服務」等訊息 */
+  backToHome: true,
+};
+
 export const CAPTURE_PROPERTY = {
   maxWidth: 500,
   compress: 0.3,

@@ -49,7 +49,7 @@ src/pages/game/
 
 Game 依賴的外部檔案
 ├── src/settings/        config.ts（風格、API 路徑、QR 網址）、prompt.tsx、constant.ts（全域 Context、seed）
-├── src/hooks/           useSaveImage、useGenerateVideo、useLocalVideoUpload、useVideoOperation、useTracker
+├── src/hooks/           useSaveImage、useGenerateVideo、useLocalVideoUpload、useVideoOperation、useTracker、reportError
 ├── src/components/      tweenProvider、LiquidGlassButton、sounds、modal、countdownMessage、debug、
 │                        container、blockquote、section、columns、processing
 ├── src/pages/download/、src/pages/apps/   QR code 掃描後的手機頁
@@ -106,7 +106,12 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 - `videoURL` 是本機檔案，給 `preview` 播放；`cloudVideoURL` 是 BunnyCDN 網址，給 QR code 使用。上傳完成才會進 `preview`。
 - 進度條是固定 130 秒的動畫，與實際進度無關。
 
-`generateVideo` 失敗時的分流（API 一律回 HTTP 200，以 `res` 和 `code` 判斷）：
+出錯時的處理由 `src/settings/config.ts` 的 `ERROR_HANDLING` 控制：
+
+- `saveToMongoDB`：把錯誤寫進 MongoDB 的 `errorLog`（實際 collection 名稱是 `errorlogs`）。由 `hooks/reportError.ts` 寫入，涵蓋 `saveImage`、`generateVideo`、`uploadLocalVideo` 與遊戲開始時的相機錯誤。寫入失敗只留 console。
+- `backToHome`：`true` 時，存照片、生成、上傳任一步失敗（含 `no_video`）都直接回 `entry`，不顯示任何訊息；這是客戶的要求。相機錯誤不受此開關影響，仍停在 `error`。`Lower` 以 `roundRef` 忽略上一輪晚到的錯誤。
+
+`backToHome: false` 時，`generateVideo` 失敗的分流（API 一律回 HTTP 200，以 `res` 和 `code` 判斷）：
 
 | 情況                           | 結果                                   |
 | ------------------------------ | -------------------------------------- |
@@ -161,7 +166,7 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 | ---------- | ----------------------------------------------- |
 | `?debug=1` | 上方改為 seed 面板，可即時改各風格的 seed       |
 | `?error=1` | 初始 step 為 `error`（仍須先過 `webcamPicker`） |
-| `?db=1`    | 停止送出 tracking                               |
+| `?db=1`    | 停止送出 tracking 與錯誤紀錄                    |
 
 ## 陷阱
 
@@ -194,7 +199,7 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 - `npm run lint` 無法執行：ESLint 10 需要 `eslint.config.js`，專案只有 `.eslintrc.cjs`。
 - 沒有自動化測試，改完以 localhost 實際走一次流程驗證。真實生成會呼叫付費 API。
 - 假流程用的預設 `videoURL` 檔案在本機不存在，`preview` 會停住。
-- 「再試一次」的額度（`useGenerateVideo` 的 `fetchTime`）不會歸零，整個頁面載入期間只有一次；之後每位使用者遇到同類失敗都直接進「暫停服務」，重新整理才恢復。
+- `backToHome: false` 時，「再試一次」的額度（`useGenerateVideo` 的 `fetchTime`）不會歸零，整個頁面載入期間只有一次；之後每位使用者遇到同類失敗都直接進「暫停服務」，重新整理才恢復。
 - 生成途中按 home 不會取消請求。舊結果晚到時會寫進下一輪體驗，可能讓下一位看到前一位的影片。
-- `saveImage` 或 `uploadLocalVideo` 失敗、或在「再試一次」「暫停服務」按 ✕ 時，畫面會停在 `processing`，只能按 home 離開。
+- `backToHome: false` 時，`saveImage` 或 `uploadLocalVideo` 失敗、或在「再試一次」「暫停服務」按 ✕ 時，畫面會停在 `processing`，只能按 home 離開。
 - `main/medium/` 未被引用，`fakeSendPrompt` 只寫不讀，`WebcamForceOpen` 固定為 `false`。

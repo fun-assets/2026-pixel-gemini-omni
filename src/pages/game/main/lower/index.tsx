@@ -33,6 +33,21 @@ const Lower = memo(() => {
   const [videoAIResponse, videoAIFetch] = useGenerateVideo();
   const [videoResponse, uploadLocalVideo] = useLocalVideoUpload();
   const waitingSaveImageResponseRef = useRef(false);
+  // 每次回到首頁就換一輪，用來忽略上一位客人晚到的錯誤
+  const roundRef = useRef(0);
+
+  useEffect(() => {
+    if (step === GameLowerStepType.entry) roundRef.current += 1;
+  }, [step]);
+
+  const createOnFail = () => {
+    const round = roundRef.current;
+    return () => {
+      if (round !== roundRef.current) return;
+      waitingSaveImageResponseRef.current = false;
+      setState((S) => ({ ...S, step: GameLowerStepType.entry }));
+    };
+  };
 
   // Webcam only exists during the webcam step; Lower outlives it, so the release
   // has to live here. Video's own unmount cleanup would never see the new step.
@@ -55,7 +70,7 @@ const Lower = memo(() => {
     if (videoAIResponse) {
       if (videoAIResponse.res) {
         setState((S) => ({ ...S, videoURL: videoAIResponse.data.localPath }));
-        uploadLocalVideo({ relativePath: videoAIResponse.data.relativePath });
+        uploadLocalVideo({ relativePath: videoAIResponse.data.relativePath }, createOnFail());
       } else if (videoAIResponse.code === 'no_video') {
         // 訊息由 useGenerateVideo 以 Modal 呈現，這裡只負責把畫面帶回首頁
         setState((S) => ({ ...S, step: GameLowerStepType.entry }));
@@ -84,7 +99,7 @@ const Lower = memo(() => {
             videoAIOperationFetch();
           } else {
             const seed = seeds[currentName]?.seed ?? undefined;
-            videoAIFetch({ image: resultBase64, prompt: promptText, seed });
+            videoAIFetch({ image: resultBase64, prompt: promptText, seed }, createOnFail());
             track({ pageName: `generate-ai-${GameStyles[styleSelected].name}`, type: 'ai' });
           }
         };
@@ -110,7 +125,7 @@ const Lower = memo(() => {
       if (resultBase64) {
         if (window.location.origin.includes('localhost')) {
           waitingSaveImageResponseRef.current = true;
-          saveImage({ image: resultBase64 });
+          saveImage({ image: resultBase64 }, createOnFail());
         } else {
           videoAIOperationFetch();
         }

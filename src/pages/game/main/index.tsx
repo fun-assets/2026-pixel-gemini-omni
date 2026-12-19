@@ -1,5 +1,6 @@
 import Blockquote from '@/components/blockquote';
 import Section from '@/components/section';
+import reportError from '@/hooks/reportError';
 import { track } from '@/hooks/useTracker';
 import { Context } from '@/settings/constant';
 import { ActionType } from '@/settings/type';
@@ -27,7 +28,8 @@ const Main = () => {
           }));
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        reportError({ source: 'camera', error });
         // The picker handles camera permission errors and user-facing messaging.
         setState((prev) => ({ ...prev, step: GameLowerStepType.error }));
       });
