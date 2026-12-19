@@ -22,8 +22,8 @@ const Upper = memo(() => {
               playsInline
               loop
               autoPlay
-              src='videos/upper.mp4'
-              className='h-full w-full object-cover'
+              src='videos/upper-xmas.mp4'
+              className='h-full w-full object-contain'
             />
           )}
         </div>

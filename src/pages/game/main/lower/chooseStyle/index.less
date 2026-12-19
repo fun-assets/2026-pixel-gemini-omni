@@ -14,6 +14,8 @@
         width: 53%;
       }
     }
+    // 整組略高於正中央，把空間留給上方的檔期標籤
+    padding-bottom: 10%;
     @apply flex h-full flex-col items-center justify-center;
 
     & > * {
@@ -22,6 +24,21 @@
 
     & > div {
       @apply w-full;
+    }
+
+    .xmas {
+      margin-bottom: 7%;
+      width: 50%;
+
+      @img: './img/xmas.png';
+
+      &::before {
+        padding-bottom: (unit(image-height(@img) / unit(image-width(@img))) * 100%);
+        background-image: url(@img);
+        content: '';
+
+        @apply inline-block w-full bg-contain bg-center bg-no-repeat;
+      }
     }
 
     .h1 {
@@ -39,17 +56,13 @@
     }
 
     .h2 {
-      width: 100%;
+      font-size: 24px;
+      line-height: 1.2;
+      // 抵銷最後一個字的字距，讓文字視覺置中
+      text-indent: 0.25em;
+      letter-spacing: 0.25em;
 
-      @img: './img/h2.svg';
-
-      &::before {
-        padding-bottom: (unit(image-height(@img) / unit(image-width(@img))) * 100%);
-        background-image: url(@img);
-        content: '';
-
-        @apply inline-block w-full bg-contain bg-center bg-no-repeat;
-      }
+      @apply font-noto-sans-tc w-full text-center whitespace-nowrap text-white;
     }
 
     .styles {
@@ -57,13 +70,13 @@
       width: 150%;
       column-gap: 5%;
 
-      padding-block: 3%;
+      padding-block: 1%;
 
       @apply flex flex-row flex-wrap content-center items-center justify-around;
 
       & > div {
         // Safari 對 flex-wrap 的百分比 row-gap 支援不穩，改用 margin 做垂直間距。
-        margin-top: 4%;
+        margin-top: 2%;
         width: 20%;
 
         // &:nth-child(-n + 3) {

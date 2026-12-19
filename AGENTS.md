@@ -169,7 +169,6 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 
 ## 已知現況
 
-- `npm run build` 會在 `tsc` 失敗：`src/settings/config.ts` 匯入了未使用的 `空降城市`。
 - `npm run lint` 無法執行：ESLint 10 需要 `eslint.config.js`，專案只有 `.eslintrc.cjs`。
 - 沒有自動化測試，改完以 localhost 實際走一次流程驗證。真實生成會呼叫付費 API。
 - 假流程用的預設 `videoURL` 檔案在本機不存在，`preview` 會停住。

@@ -59,6 +59,9 @@ export const AlbumState: TAlbumState = {
 export const SoundsState: TSounds = {};
 
 export const SeedState: TSeedState = {
+  聖誕絨毛玩偶: { seed: Math.floor(2147483647 / 2) },
+  聖誕雪橇: { seed: Math.floor(2147483647 / 2) },
+  巧克力薑餅人: { seed: Math.floor(2147483647 / 2) },
   '3D禮盒': { seed: Math.floor(2147483647 / 2) },
   繽紛蠟筆: { seed: Math.floor(2147483647 / 2) },
   時尚雜誌: { seed: 1073741823 },

@@ -91,6 +91,15 @@ const ChooseStyle = memo(() => {
       <div className='ChooseStyle'>
         <div>
           <TweenerProvider
+            className='flex justify-center'
+            initialStyle={{ opacity: 0, y: 50 }}
+            options={{ duration: 500, delay: 0 }}
+            tweenTo={{ opacity: 1, y: 0 }}
+            shouldFadeIn={transition === TransitionType.FadeIn}
+          >
+            <div className='xmas' />
+          </TweenerProvider>
+          <TweenerProvider
             initialStyle={{ opacity: 0, y: 50 }}
             options={{ duration: 500, delay: 50 }}
             tweenTo={{ opacity: 1, y: 0 }}
@@ -104,7 +113,7 @@ const ChooseStyle = memo(() => {
             tweenTo={{ opacity: 1, y: 0 }}
             shouldFadeIn={transition === TransitionType.FadeIn}
           >
-            <div className='h2' />
+            <div className='h2'>選擇後，依指示拍攝生成</div>
           </TweenerProvider>
           <div className='styles'>
             {GameStyles.map((data, index) => (
