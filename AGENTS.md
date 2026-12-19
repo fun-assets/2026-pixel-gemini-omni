@@ -1,0 +1,179 @@
+# Pixel × Gemini Omni 門市互動機（Game 前端）
+
+直式 kiosk 體驗：選風格 → 拍照 → AI 生成影片 → 預覽 → 掃 QR code 下載。
+
+## 範圍
+
+專案由 Netlify MERN template 延伸而來，前台只有 `/`（Game）、`/download`、`/apps` 在使用，工作範圍以 `src/pages/game` 為主。
+`/admin` 底下的 home、user、album、login，以及 Auth0、`src/mocks`，都是 template 殘留，保持原樣。
+
+## 目錄
+
+- [目錄結構](#目錄結構)
+- [啟動](#啟動)
+- [流程狀態機](#流程狀態機)
+- [影片生成管線](#影片生成管線)
+- [狀態放哪裡](#狀態放哪裡)
+- [畫面與樣式慣例](#畫面與樣式慣例)
+- [相機](#相機)
+- [常見修改](#常見修改)
+- [URL 參數](#url-參數)
+- [陷阱](#陷阱)
+- [已知現況](#已知現況)
+
+## 目錄結構
+
+```text
+src/pages/game/
+├── index.tsx            外框：1080×1920 等比縮放、鎖右鍵、GameContext.Provider
+├── config.tsx           GameContext、初始狀態、GamePagesType、GameLowerStepType
+├── webcamPicker/        開機設定頁：選相機、載入音效、進全螢幕
+└── main/
+    ├── index.tsx        上下分割版面、bgm、右下角 home 鍵
+    ├── upper/           上方循環影片（?debug=1 時換成 seed 面板）
+    ├── medium/          未被引用
+    └── lower/           流程主體：依 step 換頁，並執行影片生成管線
+        ├── entry/       首頁
+        ├── chooseStyle/ 選風格
+        ├── webcam/      拍照，左相機右步驟
+        │   ├── config.ts  旋轉與縮放常數、子步驟 context
+        │   ├── misc.tsx   相機串流的開啟、共用與釋放
+        │   ├── video/     預覽與擷取
+        │   └── steps/     logo、shootingPosition、countDown、captureAndConfirm、prompt
+        ├── processing/  生成中進度條
+        ├── preview/     播放成品
+        ├── guide/       歡迎實機體驗
+        ├── qrcode/      下載 QR code 與倒數
+        └── error/       錯誤頁
+
+Game 依賴的外部檔案
+├── src/settings/        config.ts（風格、API 路徑、QR 網址）、prompt.tsx、constant.ts（全域 Context、seed）
+├── src/hooks/           useSaveImage、useGenerateVideo、useLocalVideoUpload、useVideoOperation、useTracker
+├── src/components/      tweenProvider、LiquidGlassButton、sounds、modal、countdownMessage、debug、
+│                        container、blockquote、section、columns、processing
+├── src/pages/download/、src/pages/apps/   QR code 掃描後的手機頁
+├── public/videos/       風格與版面影片
+└── netlify/functions/api/api.ts           saveImage、generateVideo、uploadLocalVideo、tracking
+```
+
+## 啟動
+
+用 `npm run serve`（或雙擊 `pixel-omni-serve.command`）。它會先開 Netlify functions（8888），就緒後自動帶起 Vite（5173），所以 `dev:serve` 會重複啟動 Vite。
+
+網址必須是 `localhost`。改用 `127.0.0.1` 或 `--host` 印出的區網 IP 開啟時不會報錯，但生成會走假流程、pageView 不送出，API 位址也會改用 `VITE_API_PATH`。
+
+## 流程狀態機
+
+共三層，外層決定內層是否存在。
+
+**`GameContext.page`**：`webcamPicker` → `game`。按下「Sure, let's go」且音效全部載入後切換。這次點擊同時用來解鎖音訊與全螢幕。
+
+**`GameContext.step`**（`GameLowerStepType`）
+
+| step          | 離開的觸發                                                                                  | 下一步        |
+| ------------- | ------------------------------------------------------------------------------------------- | ------------- |
+| `entry`       | 點 CTA；同時重設 `retakeAmount`、`readyToGenerateVideo`、`generatedVideo`、`fakeSendPrompt` | `chooseStyle` |
+| `chooseStyle` | 選取後 1 秒自動前進                                                                         | `webcam`      |
+| `webcam`      | `prompt` 子步驟按「送出」，淡出結束                                                         | `processing`  |
+| `processing`  | `generatedVideo` 變成 `true`                                                                | `preview`     |
+| `preview`     | 影片 `onEnded`                                                                              | `guide`       |
+| `guide`       | 點 CTA                                                                                      | `qrcode`      |
+| `qrcode`      | 數字跑到 30、停 2 秒，再倒數 30 秒                                                          | `entry`       |
+| `error`       | 只能按 home 鍵                                                                              | `entry`       |
+
+home 鍵在每一步都看得到，直接回 `entry`。
+
+**`GameWebcamStepsContext.step`**（只在 `webcam` 期間存在）：
+`logoShowing` → `shootingPosition` → `countDown` → `captureAndConfirm` → `prompt`
+
+- `countDown` 數完呼叫 `GameContext.capture()`，它由 `webcam/video/video.tsx` 註冊，會把 PNG data URL 寫進 `resultBase64`。
+- `captureAndConfirm` 可重拍一次（`retakeAmount`），回到 `shootingPosition`。
+- 子步驟以 enum 數值大小比較（`>=`），新增時注意順序。
+
+## 影片生成管線
+
+整條管線在 `main/lower/index.tsx`，因為 `Lower` 在換頁時不會卸載。
+
+**生成從 `prompt` 掛載時就開始**：掛載時設 `readyToGenerateVideo: true`，「送出」只負責切畫面，藉此縮短等待感。
+
+```text
+localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVideo: true
+其他網域：  useVideoOperation（3 秒後假成功，不呼叫 API）→ generatedVideo: true
+```
+
+- localhost 上照片寬度 ≤ 100px 時，也會在 `saveImage` 後改走假流程；`resultBase64` 的預設圖就是 100px。
+- `videoURL` 是本機檔案，給 `preview` 播放；`cloudVideoURL` 是 BunnyCDN 網址，給 QR code 使用。上傳完成才會進 `preview`。
+- 進度條是固定 80 秒的動畫，與實際進度無關。
+
+`generateVideo` 失敗時的分流（API 一律回 HTTP 200，以 `res` 和 `code` 判斷）：
+
+| 情況                           | 結果                                   |
+| ------------------------------ | -------------------------------------- |
+| `code: 'no_video'`             | 回 `entry`，彈出 30 秒自動關閉的 Modal |
+| `msg` 包含「版權」             | 回 `entry`，不顯示訊息                 |
+| 其他失敗，本次頁面載入的第一次 | Modal「再試一次」，按下後重送          |
+| 其他失敗，第二次起             | Modal「暫停服務」，按下後進 `error`    |
+
+新增失敗類型時用 `code` 分流（型別是 `TVideoResponseCode`），`msg` 可能是模型的原始文字。
+
+## 狀態放哪裡
+
+- **`GameContext`**：單次體驗的流程與資料。
+- **全域 `Context`**（`src/settings/constant.ts`）：Modal、LoadingProcess、Sounds、Seed。以 `setContext({ type: ActionType.X, state })` 更新。
+
+## 畫面與樣式慣例
+
+- 畫面固定以 1080×1920 設計，再由 `game/index.tsx` 整體 `scale`。尺寸照設計稿寫，不需要 RWD breakpoint。
+- 每個畫面一個資料夾：`index.tsx`、`index.less`、`img/`。外層 class 用 PascalCase，與元件同名。
+- 標題與按鈕文字多半是 SVG 背景圖（`h1.svg`、`cta.svg`），改文案要換圖檔。
+- Less 以 `image-width(@img)`、`image-height(@img)` 推算比例；色票與字型在 `tailwind.config.css`。
+- 進場固定寫法：`OnloadProvider` 圖片載入完 → `setTransition(TransitionType.FadeIn)` → `TweenerProvider` 依 `delay` 依序進場。
+- 按鈕用 `LiquidGlassButton`；多數 `onClick` 延遲 500ms 才換頁，讓按壓動畫播完。
+- 畫面進入時用 `useTracker({ pageName, type: 'pageView' })`，點擊用 `track({ pageName, type: 'event' })`。
+
+## 相機
+
+- `webcam/misc.tsx` 以模組層級變數共用一條串流，`webcamPicker` 與 `video.tsx` 都經由它存取。
+- `detachWebcam` 只解除單一 `<video>`；`shutdownWebcam` 才會真正關閉相機。
+- 關閉相機的時機寫在 `Lower`：只要 `step` 不是 `webcam` 就關。`Video` 卸載時看不到新的 step，所以不能移進去。
+- `streamGeneration` 用來丟棄過期的 `getUserMedia` 結果，避免相機燈一直亮著。
+- `WEBCAM_ROTATE_90` 與 `WEBCAM_ZOOM_SCALE` 依現場機器的相機調整。預覽（CSS transform）與擷取（canvas）各自實作鏡像、裁切、縮放、旋轉，兩邊要一起改。
+
+## 常見修改
+
+**新增或替換風格**，`name` 在各處必須完全一致：
+
+1. `src/settings/prompt.tsx`：匯出完整 prompt。
+2. `src/settings/config.ts` 的 `GameStyles`：`name`、`simplify`（`prompt` 步驟顯示的打字文字）、`prompt`、`video`。
+3. `public/videos/`：放入對應的循環影片。
+4. `src/settings/constant.ts` 的 `SeedState`：以 `name` 為 key，缺少時不帶 seed。
+
+**新增流程畫面**：在 `GameLowerStepType` 加一項、在 `lower/index.tsx` 的 `switch` 加 case，並由前一個畫面設定 `step`。
+
+**新增音效**：`components/sounds/index.ts` 的 `track` 與 `type.ts` 的 `SoundName` 都要加。
+
+## URL 參數
+
+| 參數       | 作用                                            |
+| ---------- | ----------------------------------------------- |
+| `?debug=1` | 上方改為 seed 面板，可即時改各風格的 seed       |
+| `?error=1` | 初始 step 為 `error`（仍須先過 `webcamPicker`） |
+| `?db=1`    | 停止送出 tracking                               |
+
+## 陷阱
+
+- **Modal 的 ✕ 與點背景不會觸發 `onClose`。** 必要的狀態切換寫在開啟 Modal 的同時，`onClose` 只放可省略的動作。
+- **全域 reducer 會合併舊值。** 開 Modal 時把 `title`、`body`、`label`、`onClose` 全部帶齊，否則會沿用上一個 Modal 的內容與 callback。
+- **`useTracker` 的 pageView 只在 localhost 送出**，`track()` 則任何網域都會送。
+- **`omni-api-*.json` 與 `.env.local` 是憑證**，已被 gitignore；保持不讀取、不提交。
+
+## 已知現況
+
+- `npm run build` 會在 `tsc` 失敗：`src/settings/config.ts` 匯入了未使用的 `空降城市`。
+- `npm run lint` 無法執行：ESLint 10 需要 `eslint.config.js`，專案只有 `.eslintrc.cjs`。
+- 沒有自動化測試，改完以 localhost 實際走一次流程驗證。真實生成會呼叫付費 API。
+- 假流程用的預設 `videoURL` 檔案在本機不存在，`preview` 會停住。
+- 「再試一次」的額度（`useGenerateVideo` 的 `fetchTime`）不會歸零，整個頁面載入期間只有一次；之後每位使用者遇到同類失敗都直接進「暫停服務」，重新整理才恢復。
+- 生成途中按 home 不會取消請求。舊結果晚到時會寫進下一輪體驗，可能讓下一位看到前一位的影片。
+- `saveImage` 或 `uploadLocalVideo` 失敗、或在「再試一次」「暫停服務」按 ✕ 時，畫面會停在 `processing`，只能按 home 離開。
+- `main/medium/` 未被引用，`fakeSendPrompt` 只寫不讀，`WebcamForceOpen` 固定為 `false`。
