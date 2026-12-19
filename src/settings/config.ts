@@ -29,7 +29,7 @@ export const VIDEO_RESOLUTION: '360p' | '720p' | '1080p' | '4k' = '720p';
 export const ERROR_HANDLING = {
   /** 把錯誤寫進 MongoDB 的 errorLog */
   saveToMongoDB: true,
-  /** true：直接回首頁。false：顯示「再試一次」、「暫停服務」等訊息 */
+  /** true：直接回首頁，只有版權封鎖會顯示提醒。false：顯示「再試一次」、「暫停服務」等訊息 */
   backToHome: true,
 };
 

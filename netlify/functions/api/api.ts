@@ -144,7 +144,7 @@ function extractOmniVideos(interaction: any): OmniVideo[] {
 // 非串流時，內容封鎖可能寫在 interaction 裡，也可能是 HTTP 錯誤，兩者都用這裡判斷
 const toOmniFailure = (error: any, operationName = '') => {
   const detail = `${error?.message ?? ''} ${JSON.stringify(error) ?? ''}`;
-  const isContentBlocked = detail.includes('content_blocked');
+  const isContentBlocked = /content_blocked|prohibited_content/.test(detail);
   return {
     res: false,
     code: isContentBlocked ? 'content_blocked' : 'generate_failed',

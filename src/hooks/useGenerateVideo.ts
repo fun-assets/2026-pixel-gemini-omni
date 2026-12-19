@@ -17,6 +17,19 @@ const useGenerateVideo = () => {
   const [state, setState] = useState<TVideoResponse | undefined>();
   const fetchTime = useRef<number>(0);
 
+  const showCountdownMessage = (body: string) => {
+    setContext({
+      type: ActionType.Modal,
+      state: {
+        enabled: true,
+        title: '系統訊息',
+        body: createElement(CountdownMessage, { body, seconds: 30 }),
+        label: ['確認'],
+        onClose: () => {},
+      },
+    });
+  };
+
   const onError = (argument: TArgument, onFail: TOnFail) => {
     if (ERROR_HANDLING.backToHome) {
       onFail();
@@ -89,39 +102,17 @@ const useGenerateVideo = () => {
         // 先更新 state：Modal 的 ✕ 與點背景不會觸發 onClose，
         // 切 step 不能綁在 onClose 上，否則會卡在 processing 頁。
         setState(respond);
-        setContext({
-          type: ActionType.Modal,
-          state: {
-            enabled: true,
-            title: '系統訊息',
-            body: createElement(CountdownMessage, {
-              body: '雲端 AI 運算錯誤回報，麻煩重新體驗一次',
-              seconds: 30,
-            }),
-            label: ['確認'],
-            onClose: () => {},
-          },
-        });
-      } else {
-        if (respond.msg.includes('版權')) {
-          track({
-            pageName: 'Ai生成錯誤',
-            type: style,
-          });
-          // setContext({
-          //   type: ActionType.Modal,
-          //   state: {
-          //     enabled: true,
-          //     title: 'Responsible AI Policy Block',
-          //     body: 'AI生成內容違反政策，請換一個風格再試一次',
-          //     label: ['確認'],
-          //     onClose: () => {},
-          //   },
-          // });
-          if (ERROR_HANDLING.backToHome) onFail();
-          else setState(respond);
-        } else onError(argument, onFail);
-      }
+        showCountdownMessage('雲端 AI 運算錯誤回報，麻煩重新體驗一次');
+      } else if (respond.code === 'content_blocked') {
+        track({ pageName: 'Ai生成錯誤', type: style });
+        if (ERROR_HANDLING.backToHome) {
+          // 這次體驗已經結束，不要對下一位客人彈訊息
+          if (!onFail()) return;
+        } else setState(respond);
+        showCountdownMessage(
+          '您的服裝或配件上的圖案可能涉及版權，這次無法產生影片。請換件衣服，或拿下帽子、配件後，再體驗一次。',
+        );
+      } else onError(argument, onFail);
     } catch (error) {
       reportError({ source: REST_PATH.generateVideo, style, error });
       onError(argument, onFail);

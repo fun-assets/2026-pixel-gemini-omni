@@ -109,14 +109,14 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 出錯時的處理由 `src/settings/config.ts` 的 `ERROR_HANDLING` 控制：
 
 - `saveToMongoDB`：把錯誤寫進 MongoDB 的 `errorLog`（實際 collection 名稱是 `errorlogs`）。由 `hooks/reportError.ts` 寫入，涵蓋 `saveImage`、`generateVideo`、`uploadLocalVideo` 與遊戲開始時的相機錯誤。寫入失敗只留 console。
-- `backToHome`：`true` 時，存照片、生成、上傳任一步失敗（含 `no_video`）都直接回 `entry`，不顯示任何訊息；這是客戶的要求。相機錯誤不受此開關影響，仍停在 `error`。`Lower` 以 `roundRef` 忽略上一輪晚到的錯誤。
+- `backToHome`：`true` 時，存照片、生成、上傳任一步失敗（含 `no_video`）都直接回 `entry`，不顯示訊息；這是客戶的要求。唯一例外是 `content_blocked`，回 `entry` 後以 30 秒 Modal 請客人換衣服或拿下配件。相機錯誤不受此開關影響，仍停在 `error`。`Lower` 以 `roundRef` 忽略上一輪晚到的錯誤。
 
 `backToHome: false` 時，`generateVideo` 失敗的分流（API 一律回 HTTP 200，以 `res` 和 `code` 判斷）：
 
 | 情況                           | 結果                                   |
 | ------------------------------ | -------------------------------------- |
 | `code: 'no_video'`             | 回 `entry`，彈出 30 秒自動關閉的 Modal |
-| `msg` 包含「版權」             | 回 `entry`，不顯示訊息                 |
+| `code: 'content_blocked'`      | 回 `entry`，彈出 30 秒自動關閉的 Modal |
 | 其他失敗，本次頁面載入的第一次 | Modal「再試一次」，按下後重送          |
 | 其他失敗，第二次起             | Modal「暫停服務」，按下後進 `error`    |
 

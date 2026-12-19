@@ -43,9 +43,10 @@ const Lower = memo(() => {
   const createOnFail = () => {
     const round = roundRef.current;
     return () => {
-      if (round !== roundRef.current) return;
+      if (round !== roundRef.current) return false;
       waitingSaveImageResponseRef.current = false;
       setState((S) => ({ ...S, step: GameLowerStepType.entry }));
+      return true;
     };
   };
 
@@ -75,7 +76,7 @@ const Lower = memo(() => {
         // 訊息由 useGenerateVideo 以 Modal 呈現，這裡只負責把畫面帶回首頁
         setState((S) => ({ ...S, step: GameLowerStepType.entry }));
       } else {
-        if (videoAIResponse.msg.includes('版權')) {
+        if (videoAIResponse.code === 'content_blocked') {
           setState((S) => ({ ...S, step: GameLowerStepType.entry }));
         } else {
           setState((S) => ({ ...S, step: GameLowerStepType.error }));
