@@ -149,6 +149,8 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 3. `public/videos/`：放入對應的循環影片。
 4. `src/settings/constant.ts` 的 `SeedState`：以 `name` 為 key，缺少時不帶 seed。
 
+**調整影片畫質**：改 `src/settings/config.ts` 的 `VIDEO_RESOLUTION`（`360p`、`720p`、`1080p`、`4k`），改完重啟 serve。
+
 **新增流程畫面**：在 `GameLowerStepType` 加一項、在 `lower/index.tsx` 的 `switch` 加 case，並由前一個畫面設定 `step`。
 
 **新增音效**：`components/sounds/index.ts` 的 `track` 與 `type.ts` 的 `SoundName` 都要加。

@@ -22,6 +22,9 @@ export const REST_PATH = {
   tracking: 'tracking',
 };
 
+/** AI 生成影片的解析度。實測 '360p' 的生成時間與 '720p' 差不多。 */
+export const VIDEO_RESOLUTION: '360p' | '720p' | '1080p' | '4k' = '720p';
+
 export const CAPTURE_PROPERTY = {
   maxWidth: 500,
   compress: 0.3,

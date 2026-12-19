@@ -13,7 +13,7 @@ import serverless from 'serverless-http';
 import sharp from 'sharp';
 import { SETTING, TType } from '../../../setting';
 import { CloudinaryUploadedResult, TUploadRespond } from '../../../setting/type';
-import { REST_PATH } from '../../../src/settings/config';
+import { REST_PATH, VIDEO_RESOLUTION } from '../../../src/settings/config';
 import { UserType } from '../../../src/settings/type';
 import { limit, messages } from '../config';
 import connect from './connect';
@@ -115,7 +115,7 @@ const toPublicPath = (filePath: string) => {
 };
 
 // --- Omni 影片（Interactions API）---
-// 1.2 支援 3–15 秒、360p–4K、16:9／9:16、含音訊；解析度未指定時為 720p。
+// 1.2 支援 3–15 秒、360p–4K、16:9／9:16、含音訊；解析度由 settings/config.ts 的 VIDEO_RESOLUTION 設定。
 const OMNI_MODEL = 'gemini-omni-1.2-flash';
 const OMNI_LOCATION = 'global';
 const OMNI_VIDEO_FORMAT = {
@@ -123,6 +123,7 @@ const OMNI_VIDEO_FORMAT = {
   delivery: 'inline' as const, // 影片要存成本機檔案，需直接回傳 bytes
   aspect_ratio: '9:16' as const,
   duration: '10s', // 3s–15s
+  resolution: VIDEO_RESOLUTION,
 };
 
 type OmniVideo = { videoBytes?: string; uri?: string };
