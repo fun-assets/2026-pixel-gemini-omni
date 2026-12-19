@@ -8,7 +8,7 @@ const Processing = memo(() => {
   const [style, setStyle] = useTween({ width: '0%' });
 
   useEffect(() => {
-    setStyle({ width: '100%' }, { duration: 80000, easing: Bezier.linear });
+    setStyle({ width: '100%' }, { duration: 130000, easing: Bezier.linear });
   }, []);
 
   useEffect(() => {

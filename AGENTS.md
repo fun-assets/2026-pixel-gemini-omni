@@ -104,7 +104,7 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 
 - localhost 上照片寬度 ≤ 100px 時，也會在 `saveImage` 後改走假流程；`resultBase64` 的預設圖就是 100px。
 - `videoURL` 是本機檔案，給 `preview` 播放；`cloudVideoURL` 是 BunnyCDN 網址，給 QR code 使用。上傳完成才會進 `preview`。
-- 進度條是固定 80 秒的動畫，與實際進度無關。
+- 進度條是固定 130 秒的動畫，與實際進度無關。
 
 `generateVideo` 失敗時的分流（API 一律回 HTTP 200，以 `res` 和 `code` 判斷）：
 
@@ -180,12 +180,12 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 
 1. 用 `node -v` 確認目前的 Node 版本，打開 `~/.nvm/versions/node/<版本>/lib/node_modules/netlify-cli/dist/utils/dev.js`。
 2. 備份成同資料夾的 `dev.js.bak`。
-3. 把 `SYNCHRONOUS_FUNCTION_TIMEOUT` 從 `30` 改為 `90`（秒）。
+3. 把 `SYNCHRONOUS_FUNCTION_TIMEOUT` 從 `30` 改為 `240`（秒）。實測生成最久 134 秒；不要超過 300 秒，Chrome 等待回應約 300 秒就會自行中斷。
 4. 重啟 `npm run serve`，並重新整理前端頁面。
 
 **何時要重做**：切換 Node 版本、更新或重裝 `netlify-cli`、換一台機器。每個 Node 版本各有一份 CLI，要改正在使用的那一份。
 
-**修改紀錄**：v25.9.0（netlify-cli 27.12.1）先前已改；v27.0.0-alpha.0.0.0（netlify-cli 27.29.0）於 2026-12-19 改好。
+**修改紀錄**：v25.9.0（netlify-cli 27.12.1）為 90 秒；v27.0.0-alpha.0.0.0（netlify-cli 27.29.0）於 2026-12-19 改為 240 秒。
 
 ## 已知現況
 

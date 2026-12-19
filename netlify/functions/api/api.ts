@@ -140,6 +140,19 @@ function extractOmniVideos(interaction: any): OmniVideo[] {
   return videos;
 }
 
+// 非串流時，內容封鎖可能寫在 interaction 裡，也可能是 HTTP 錯誤，兩者都用這裡判斷
+const toOmniFailure = (error: any, operationName = '') => {
+  const detail = `${error?.message ?? ''} ${JSON.stringify(error) ?? ''}`;
+  const isContentBlocked = detail.includes('content_blocked');
+  return {
+    res: false,
+    code: isContentBlocked ? 'content_blocked' : 'generate_failed',
+    msg: isContentBlocked ? '版權或安全策略過濾，影片生成失敗' : '影片生成失敗',
+    error,
+    data: { operationName },
+  };
+};
+
 router.post(`/${REST_PATH.login}`, async (req, res) => {
   const { body } = req;
   const connection = await connect();
@@ -425,69 +438,54 @@ router.post(`/${REST_PATH.generateVideo}`, async (req, res) => {
   });
 
   try {
-    // 必須用 stream 接收：background 模式的 interaction 完成後只保存 user_input，
-    // model_output 不會被寫入，影片僅出現在事件流的 step.delta。
+    // 同步、不串流、不保存：影片本來就在最後一次送達，這是官方建議的最快組合。
+    // 不可改用 background：完成後只保存 user_input，拿不到影片。
     console.log(`\nomni 模型：${OMNI_MODEL}, 種子: ${seed ?? '無'}`);
     const startedAt = Date.now();
-    const stream = (await ai.interactions.create({
-      model: OMNI_MODEL,
-      input: [
-        { type: 'image', data: imageBytes, mime_type: mimeType },
-        { type: 'text', text: `強制生成9/16的直式影片。${prompt}` },
-      ],
-      response_format: [OMNI_VIDEO_FORMAT],
-      stream: true,
-      ...(seed !== undefined ? { generation_config: { seed } } : {}),
-    })) as any;
-
     const ticker = setInterval(() => {
       process.stdout.write(`\r  …生成中（${Math.round((Date.now() - startedAt) / 1000)}s）`);
     }, 1000);
 
-    let interactionId = '';
-    let videoBytes = '';
-    let videoUri = '';
-    let failure: any;
-    let modelText = '';
-    let finalStatus = '';
-
+    let interaction: any;
     try {
-      for await (const event of stream) {
-        if (event.event_type === 'interaction.created') {
-          interactionId = event.interaction?.id ?? '';
-        } else if (event.event_type === 'step.delta' && event.delta?.type === 'video') {
-          // 每個 video delta 都是完整影片，不可串接
-          if (event.delta.data) videoBytes = event.delta.data;
-          if (event.delta.uri) videoUri = event.delta.uri;
-        } else if (event.event_type === 'step.stop' && event.step?.error) {
-          failure = event.step.error;
-        }
-        if (event.event_type === 'step.delta' && event.delta?.type === 'text' && event.delta.text) {
-          modelText += event.delta.text;
-        }
-        if (event.event_type?.startsWith('interaction.') && event.interaction?.status) {
-          finalStatus = event.interaction.status;
-        }
-        if (event.error) failure = event.error;
-      }
+      interaction = await ai.interactions.create(
+        {
+          model: OMNI_MODEL,
+          input: [
+            { type: 'image', data: imageBytes, mime_type: mimeType },
+            { type: 'text', text: `強制生成9/16的直式影片。${prompt}` },
+          ],
+          response_format: [OMNI_VIDEO_FORMAT],
+          stream: false,
+          store: false,
+          ...(seed !== undefined ? { generation_config: { seed } } : {}),
+        },
+        // SDK 預設遇到 5xx 會自動重送 4 次，每次都是一次完整生成，會重複計費並超過逾時
+        { maxRetries: 0 },
+      );
     } finally {
       clearInterval(ticker);
       process.stdout.write('\n');
     }
+
+    const interactionId: string = interaction.id ?? '';
+    const finalStatus: string = interaction.status ?? '';
+    const steps: any[] = interaction.steps ?? [];
+    const modelText = steps
+      .filter((step) => step.type === 'model_output')
+      .flatMap((step) => step.content ?? [])
+      .map((content) => (content.type === 'text' ? content.text : ''))
+      .join('');
+    const { videoBytes, uri: videoUri } = extractOmniVideos(interaction).at(-1) ?? {};
+    const failure = interaction.errors?.[0] ?? steps.find((step) => step.error)?.error;
 
     console.log(
       `影片生成完成（${((Date.now() - startedAt) / 1000).toFixed(1)}s，${interactionId}），開始處理結果…`,
     );
 
     if (failure) {
-      const isContentBlocked = failure.code === 'content_blocked';
-      res.status(200).json({
-        res: false,
-        code: isContentBlocked ? 'content_blocked' : 'generate_failed',
-        msg: isContentBlocked ? '版權或安全策略過濾，影片生成失敗' : '影片生成失敗',
-        error: failure,
-        data: { operationName: interactionId },
-      });
+      console.log(failure);
+      res.status(200).json(toOmniFailure(failure, interactionId));
       return;
     }
 
@@ -543,7 +541,7 @@ router.post(`/${REST_PATH.generateVideo}`, async (req, res) => {
   } catch (error) {
     console.log(error);
 
-    res.status(200).json({ res: false, msg: '影片生成失敗', error, data: {} });
+    res.status(200).json(toOmniFailure(error));
   }
 });
 
