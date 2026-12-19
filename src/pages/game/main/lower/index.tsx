@@ -1,3 +1,4 @@
+import type { TRound } from '@/hooks/reportError';
 import useGenerateVideo from '@/hooks/useGenerateVideo';
 import useLocalVideoUpload from '@/hooks/useLocalVideoUpload';
 import useSaveImage from '@/hooks/useSaveImage';
@@ -33,22 +34,33 @@ const Lower = memo(() => {
   const [videoAIResponse, videoAIFetch] = useGenerateVideo();
   const [videoResponse, uploadLocalVideo] = useLocalVideoUpload();
   const waitingSaveImageResponseRef = useRef(false);
-  // 每次回到首頁就換一輪，用來忽略上一位客人晚到的錯誤
+  // 每次回到首頁就換一輪，用來忽略上一位客人晚到的結果與錯誤
   const roundRef = useRef(0);
 
   useEffect(() => {
     if (step !== GameLowerStepType.entry) return;
     roundRef.current += 1;
-    setState((S) => (S.videoRetry ? { ...S, videoRetry: undefined } : S));
+    waitingSaveImageResponseRef.current = false;
+    setState((S) => ({
+      ...S,
+      readyToGenerateVideo: false,
+      generatedVideo: false,
+      videoRetry: undefined,
+    }));
   }, [step]);
 
-  const createOnFail = () => {
+  /** 綁定目前這一輪，讓晚到的回應知道這次體驗是否已經結束 */
+  const createRound = (): TRound => {
     const round = roundRef.current;
-    return () => {
-      if (round !== roundRef.current) return false;
-      waitingSaveImageResponseRef.current = false;
-      setState((S) => ({ ...S, step: GameLowerStepType.entry }));
-      return true;
+    const isActive = () => round === roundRef.current;
+    return {
+      isActive,
+      onFail: () => {
+        if (!isActive()) return false;
+        waitingSaveImageResponseRef.current = false;
+        setState((S) => ({ ...S, step: GameLowerStepType.entry }));
+        return true;
+      },
     };
   };
 
@@ -73,7 +85,7 @@ const Lower = memo(() => {
     if (videoAIResponse) {
       if (videoAIResponse.res) {
         setState((S) => ({ ...S, videoURL: videoAIResponse.data.localPath }));
-        uploadLocalVideo({ relativePath: videoAIResponse.data.relativePath }, createOnFail());
+        uploadLocalVideo({ relativePath: videoAIResponse.data.relativePath }, createRound());
       } else if (videoAIResponse.code === 'no_video') {
         // 訊息由 useGenerateVideo 以 Modal 呈現，這裡只負責把畫面帶回首頁
         setState((S) => ({ ...S, step: GameLowerStepType.entry }));
@@ -95,19 +107,20 @@ const Lower = memo(() => {
     if (saveImageResponse) {
       waitingSaveImageResponseRef.current = false;
       if (saveImageResponse.res && resultBase64) {
+        const round = createRound();
         const image = new Image();
         image.onload = () => {
+          // 生成要付費，客人已經離開就不送出
+          if (!round.isActive()) return;
           const imageWidth = image.width;
           if (imageWidth <= 100) {
-            videoAIOperationFetch();
+            videoAIOperationFetch(round);
           } else {
             const seed = seeds[currentName]?.seed ?? undefined;
-            const round = roundRef.current;
             videoAIFetch(
               { image: resultBase64, prompt: promptText, seed },
               {
-                onFail: createOnFail(),
-                isActive: () => round === roundRef.current,
+                ...round,
                 onRetry: (videoRetry) => setState((S) => ({ ...S, videoRetry })),
               },
             );
@@ -132,13 +145,14 @@ const Lower = memo(() => {
   }, [videoOperationResponse]);
 
   useEffect(() => {
-    if (readyToGenerateVideo) {
+    // 開發時的熱更新會重跑 effect，限定在 webcam 才不會自己送出付費的生成
+    if (readyToGenerateVideo && step === GameLowerStepType.webcam) {
       if (resultBase64) {
         if (window.location.origin.includes('localhost')) {
           waitingSaveImageResponseRef.current = true;
-          saveImage({ image: resultBase64 }, createOnFail());
+          saveImage({ image: resultBase64 }, createRound());
         } else {
-          videoAIOperationFetch();
+          videoAIOperationFetch(createRound());
         }
       }
     }

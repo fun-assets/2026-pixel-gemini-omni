@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { TRound } from './reportError';
 
 type TVideoOperationState = {
   res: boolean;
@@ -9,9 +10,9 @@ type TVideoOperationState = {
 const useVideoOperation = () => {
   const [state, setState] = useState<TVideoOperationState>();
 
-  const fetch = async () => {
+  const fetch = async ({ isActive }: Pick<TRound, 'isActive'>) => {
     setTimeout(() => {
-      setState({ res: true });
+      if (isActive()) setState({ res: true });
     }, 3000);
   };
 

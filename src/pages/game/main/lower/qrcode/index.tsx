@@ -15,8 +15,11 @@ type CountDownProps = {
 
 const CountDown = memo(({ transition, setTransition }: CountDownProps) => {
   const [, setState] = useContext(GameContext);
-  const [, setNum] = useTween({ x: 0 });
+  const [, setNum, stopNum] = useTween({ x: 0 });
   const [n, setN] = useState(0);
+  // useTween 卸載時不會自己停。不停掉的話，按 home 離開後倒數仍會跑完，把下一位客人切回首頁
+  useEffect(() => () => stopNum(), []);
+
   useEffect(() => {
     if (transition === TransitionType.FadeIn) {
       setNum(

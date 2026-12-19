@@ -110,7 +110,7 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 出錯時的處理由 `src/settings/config.ts` 的 `ERROR_HANDLING` 控制：
 
 - `saveToMongoDB`：把錯誤寫進 MongoDB 的 `errorLog`（實際 collection 名稱是 `errorlogs`）。由 `hooks/reportError.ts` 寫入，涵蓋 `saveImage`、`generateVideo`、`uploadLocalVideo` 與遊戲開始時的相機錯誤。寫入失敗只留 console。
-- `backToHome`：`true` 時，存照片、生成、上傳任一步失敗（含 `no_video`）都直接回 `entry`，不顯示訊息；這是客戶的要求。唯一例外是 `content_blocked`，回 `entry` 後以 30 秒 Modal 請客人換衣服或拿下配件。相機錯誤不受此開關影響，仍停在 `error`。`Lower` 以 `roundRef` 忽略上一輪晚到的錯誤。
+- `backToHome`：`true` 時，存照片、生成、上傳任一步失敗（含 `no_video`）都直接回 `entry`，不顯示訊息；這是客戶的要求。唯一例外是 `content_blocked`，回 `entry` 後以 30 秒 Modal 請客人換衣服或拿下配件。相機錯誤不受此開關影響，仍停在 `error`。錯誤與成功結果都以 `Lower` 的 `createRound()` 綁定當輪，回到 `entry` 後晚到的一律忽略；新增 API 呼叫時也要傳入並檢查 `isActive()`。
 
 `backToHome: false` 時，`generateVideo` 失敗的分流（API 一律回 HTTP 200，以 `res` 和 `code` 判斷）：
 
@@ -171,6 +171,8 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 
 ## 陷阱
 
+- **熱更新會重跑 effect。** 送出生成的 effect 限定在 `step` 為 `webcam`，拿掉會在改程式時自己送出付費的生成。停在 `prompt` 步驟時改程式仍可能觸發。
+- **`useTween` 卸載時不會自己停。** `onEnd` 會切換 `step` 的動畫，要在卸載時呼叫它回傳的第三個值 `stop`，否則離開頁面後仍會換頁。
 - **Modal 的 ✕ 與點背景不會觸發 `onClose`。** 必要的狀態切換寫在開啟 Modal 的同時，`onClose` 只放可省略的動作。
 - **全域 reducer 會合併舊值。** 開 Modal 時把 `title`、`body`、`label`、`onClose` 全部帶齊，否則會沿用上一個 Modal 的內容與 callback。
 - **`useTracker` 的 pageView 只在 localhost 送出**，`track()` 則任何網域都會送。
@@ -201,6 +203,6 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 - 沒有自動化測試，改完以 localhost 實際走一次流程驗證。真實生成會呼叫付費 API。
 - 假流程用的預設 `videoURL` 檔案在本機不存在，`preview` 會停住。
 - `backToHome: false` 時，「再試一次」的額度（`useGenerateVideo` 的 `fetchTime`）不會歸零，整個頁面載入期間只有一次；之後每位使用者遇到同類失敗都直接進「暫停服務」，重新整理才恢復。
-- 生成途中按 home 不會取消請求。舊結果晚到時會寫進下一輪體驗，可能讓下一位看到前一位的影片。
+- 生成途中按 home 不會取消請求，後端仍會跑完並計費，前端只是忽略結果。
 - `backToHome: false` 時，`saveImage` 或 `uploadLocalVideo` 失敗、或在「再試一次」「暫停服務」按 ✕ 時，畫面會停在 `processing`，只能按 home 離開。
 - `main/medium/` 未被引用，`fakeSendPrompt` 只寫不讀，`WebcamForceOpen` 固定為 `false`。

@@ -4,16 +4,13 @@ import { Context } from '@/settings/constant';
 import Fetcher from 'lesca-fetcher';
 import { ERROR_HANDLING, GameStyles, RATE_LIMIT_RETRY, REST_PATH } from '@/settings/config';
 import { ActionType, TVideoResponse } from '@/settings/type';
-import reportError, { TOnFail } from './reportError';
+import reportError, { TRound } from './reportError';
 import { track } from './useTracker';
 import { TVideoRetry } from '@/pages/game/config';
 
 type TArgument = { image: string; prompt: string; seed?: number };
 
-type TOptions = {
-  onFail: TOnFail;
-  /** 這次體驗是否還在進行，客人離開後就不再重試 */
-  isActive: () => boolean;
+type TOptions = TRound & {
   onRetry: (retry: TVideoRetry) => void;
 };
 
@@ -95,12 +92,12 @@ const useGenerateVideo = () => {
     try {
       const respond = (await Fetcher.post(REST_PATH.generateVideo, argument)) as TVideoResponse;
       if (respond.res) {
-        setState(respond);
+        if (isActive()) setState(respond);
         return;
       }
       reportError({ source: REST_PATH.generateVideo, style, error: respond });
+      if (!isActive()) return;
       if (respond.code === 'rate_limited' && retried < RATE_LIMIT_RETRY.times) {
-        if (!isActive()) return;
         const { times, defaultDelay, maxDelay } = RATE_LIMIT_RETRY;
         const delay = Math.min(respond.data.retryAfter ?? defaultDelay, maxDelay) * 1000;
         onRetry({ attempt: retried + 1, total: times, retryAt: Date.now() + delay });
@@ -127,8 +124,7 @@ const useGenerateVideo = () => {
       } else if (respond.code === 'content_blocked') {
         track({ pageName: 'Ai生成錯誤', type: style });
         if (ERROR_HANDLING.backToHome) {
-          // 這次體驗已經結束，不要對下一位客人彈訊息
-          if (!onFail()) return;
+          onFail();
         } else setState(respond);
         showCountdownMessage(
           '您的服裝或配件上的圖案可能涉及版權，這次無法產生影片。請換件衣服，或拿下帽子、配件後，再體驗一次。',
@@ -136,7 +132,7 @@ const useGenerateVideo = () => {
       } else onError(argument, options);
     } catch (error) {
       reportError({ source: REST_PATH.generateVideo, style, error });
-      onError(argument, options);
+      if (isActive()) onError(argument, options);
     }
   };
   return [state, fetch] as const;
