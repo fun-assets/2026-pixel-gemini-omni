@@ -37,7 +37,9 @@ const Lower = memo(() => {
   const roundRef = useRef(0);
 
   useEffect(() => {
-    if (step === GameLowerStepType.entry) roundRef.current += 1;
+    if (step !== GameLowerStepType.entry) return;
+    roundRef.current += 1;
+    setState((S) => (S.videoRetry ? { ...S, videoRetry: undefined } : S));
   }, [step]);
 
   const createOnFail = () => {
@@ -100,7 +102,15 @@ const Lower = memo(() => {
             videoAIOperationFetch();
           } else {
             const seed = seeds[currentName]?.seed ?? undefined;
-            videoAIFetch({ image: resultBase64, prompt: promptText, seed }, createOnFail());
+            const round = roundRef.current;
+            videoAIFetch(
+              { image: resultBase64, prompt: promptText, seed },
+              {
+                onFail: createOnFail(),
+                isActive: () => round === roundRef.current,
+                onRetry: (videoRetry) => setState((S) => ({ ...S, videoRetry })),
+              },
+            );
             track({ pageName: `generate-ai-${GameStyles[styleSelected].name}`, type: 'ai' });
           }
         };

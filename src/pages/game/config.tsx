@@ -17,6 +17,14 @@ export enum GamePagesType {
   game,
 }
 
+export type TVideoRetry = {
+  /** 第幾次重試，從 1 開始 */
+  attempt: number;
+  total: number;
+  /** 預計重新送出的時間（ms timestamp） */
+  retryAt: number;
+};
+
 export type TGameState = {
   page: GamePagesType;
   webcamDeviceId?: string;
@@ -31,6 +39,8 @@ export type TGameState = {
   // video
   readyToGenerateVideo: boolean;
   generatedVideo: boolean;
+  /** 正在自動重試時才有值 */
+  videoRetry?: TVideoRetry;
   fakeSendPrompt: boolean;
 };
 export type TGameContext = [TGameState, Dispatch<SetStateAction<TGameState>>];

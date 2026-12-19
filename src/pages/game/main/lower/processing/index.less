@@ -34,10 +34,14 @@
     }
   }
 
-  .bar {
+  .barArea {
+    position: relative;
     margin-top: 3%;
     width: 780 / 978 * 100%;
-    @apply flex h-4 justify-start overflow-hidden rounded-l-full rounded-r-full border border-white;
+  }
+
+  .bar {
+    @apply flex h-4 w-full justify-start overflow-hidden rounded-l-full rounded-r-full border border-white;
 
     & > div {
       width: 100%;

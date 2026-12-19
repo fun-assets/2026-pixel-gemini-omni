@@ -33,6 +33,16 @@ export const ERROR_HANDLING = {
   backToHome: true,
 };
 
+/** Google 回 429（忙線或額度不足）時，生成影片的自動重試。times 設 0 可關閉 */
+export const RATE_LIMIT_RETRY = {
+  /** 最多重試幾次，用完才當成失敗 */
+  times: 3,
+  /** Google 沒有指定等待秒數時使用 */
+  defaultDelay: 30,
+  /** 每次最多等幾秒 */
+  maxDelay: 60,
+};
+
 export const CAPTURE_PROPERTY = {
   maxWidth: 500,
   compress: 0.3,

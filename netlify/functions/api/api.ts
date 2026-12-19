@@ -145,6 +145,16 @@ function extractOmniVideos(interaction: any): OmniVideo[] {
 const toOmniFailure = (error: any, operationName = '') => {
   const detail = `${error?.message ?? ''} ${JSON.stringify(error) ?? ''}`;
   const isContentBlocked = /content_blocked|prohibited_content/.test(detail);
+  if (error?.status === 429) {
+    return {
+      res: false,
+      code: 'rate_limited',
+      msg: 'Google 忙線或額度不足，影片尚未生成',
+      error,
+      // 標頭可能不存在或不是秒數，此時由前端使用預設值
+      data: { operationName, retryAfter: Number(error.headers?.get?.('retry-after')) || undefined },
+    };
+  }
   return {
     res: false,
     code: isContentBlocked ? 'content_blocked' : 'generate_failed',

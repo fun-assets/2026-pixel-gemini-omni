@@ -135,7 +135,8 @@ export interface IReactProps {
 }
 
 /** API 回傳的狀態碼，用來區分失敗原因（不要用 msg 字串判斷，msg 可能是模型原始文字） */
-export type TVideoResponseCode = 'no_video' | 'content_blocked' | 'generate_failed';
+export type TVideoResponseCode =
+  'no_video' | 'content_blocked' | 'rate_limited' | 'generate_failed';
 
 type TVideoSuccessData = {
   baseLocalPath: string;
@@ -163,5 +164,7 @@ export type TVideoResponse =
         operationName?: string;
         status?: string;
         modelText?: string;
+        /** rate_limited 時，Google 建議的等待秒數 */
+        retryAfter?: number;
       };
     };

@@ -2,12 +2,22 @@ import { createElement, useContext, useRef, useState } from 'react';
 import CountdownMessage from '@/components/countdownMessage';
 import { Context } from '@/settings/constant';
 import Fetcher from 'lesca-fetcher';
-import { ERROR_HANDLING, GameStyles, REST_PATH } from '@/settings/config';
+import { ERROR_HANDLING, GameStyles, RATE_LIMIT_RETRY, REST_PATH } from '@/settings/config';
 import { ActionType, TVideoResponse } from '@/settings/type';
 import reportError, { TOnFail } from './reportError';
 import { track } from './useTracker';
+import { TVideoRetry } from '@/pages/game/config';
 
 type TArgument = { image: string; prompt: string; seed?: number };
+
+type TOptions = {
+  onFail: TOnFail;
+  /** 這次體驗是否還在進行，客人離開後就不再重試 */
+  isActive: () => boolean;
+  onRetry: (retry: TVideoRetry) => void;
+};
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const getStyleName = (prompt: string) =>
   GameStyles.find((item) => item.prompt === prompt)?.name || '未知風格';
@@ -30,9 +40,9 @@ const useGenerateVideo = () => {
     });
   };
 
-  const onError = (argument: TArgument, onFail: TOnFail) => {
+  const onError = (argument: TArgument, options: TOptions) => {
     if (ERROR_HANDLING.backToHome) {
-      onFail();
+      options.onFail();
       return;
     }
     if (fetchTime.current < 1) {
@@ -46,7 +56,7 @@ const useGenerateVideo = () => {
           body: 'AI靈感發想中，請再試一次',
           label: ['再試一次'],
           onClose: () => {
-            fetch(argument, onFail);
+            fetch(argument, options);
           },
         },
       });
@@ -79,7 +89,8 @@ const useGenerateVideo = () => {
     }
   };
 
-  const fetch = async (argument: TArgument, onFail: TOnFail) => {
+  const fetch = async (argument: TArgument, options: TOptions, retried = 0): Promise<void> => {
+    const { onFail, isActive, onRetry } = options;
     const style = getStyleName(argument.prompt);
     try {
       const respond = (await Fetcher.post(REST_PATH.generateVideo, argument)) as TVideoResponse;
@@ -88,6 +99,16 @@ const useGenerateVideo = () => {
         return;
       }
       reportError({ source: REST_PATH.generateVideo, style, error: respond });
+      if (respond.code === 'rate_limited' && retried < RATE_LIMIT_RETRY.times) {
+        if (!isActive()) return;
+        const { times, defaultDelay, maxDelay } = RATE_LIMIT_RETRY;
+        const delay = Math.min(respond.data.retryAfter ?? defaultDelay, maxDelay) * 1000;
+        onRetry({ attempt: retried + 1, total: times, retryAt: Date.now() + delay });
+        await wait(delay);
+        // 等待期間客人可能已經離開，不要再送出付費請求
+        if (!isActive()) return;
+        return fetch(argument, options, retried + 1);
+      }
       if (respond.code === 'no_video') {
         // 生成流程跑完但沒有回傳影片。不佔用 onError 的重試額度，
         // 也不進 error 頁，直接給專屬訊息並讓畫面回到首頁。
@@ -112,10 +133,10 @@ const useGenerateVideo = () => {
         showCountdownMessage(
           '您的服裝或配件上的圖案可能涉及版權，這次無法產生影片。請換件衣服，或拿下帽子、配件後，再體驗一次。',
         );
-      } else onError(argument, onFail);
+      } else onError(argument, options);
     } catch (error) {
       reportError({ source: REST_PATH.generateVideo, style, error });
-      onError(argument, onFail);
+      onError(argument, options);
     }
   };
   return [state, fetch] as const;
