@@ -1,10 +1,10 @@
-import { createElement, useContext, useRef, useState } from 'react';
-import CountdownMessage from '@/components/countdownMessage';
+import { useContext, useRef, useState } from 'react';
 import { Context } from '@/settings/constant';
 import postApi from './postApi';
 import { ERROR_HANDLING, GameStyles, RATE_LIMIT_RETRY, REST_PATH } from '@/settings/config';
 import { ActionType, TVideoResponse } from '@/settings/type';
 import reportError, { TRound } from './reportError';
+import useCountdownMessage from './useCountdownMessage';
 import { track } from './useTracker';
 import { TVideoRetry } from '@/pages/game/config';
 
@@ -14,6 +14,8 @@ type TOptions = TRound & {
   onRetry: (retry: TVideoRetry) => void;
 };
 
+const CONTENT_BLOCKED_MESSAGE = '請再重試一次，同時請檢查身上可能涉及圖案版權的服飾。';
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const getStyleName = (prompt: string) =>
@@ -21,21 +23,9 @@ const getStyleName = (prompt: string) =>
 
 const useGenerateVideo = () => {
   const [, setContext] = useContext(Context);
+  const showCountdownMessage = useCountdownMessage();
   const [state, setState] = useState<TVideoResponse | undefined>();
   const fetchTime = useRef<number>(0);
-
-  const showCountdownMessage = (body: string) => {
-    setContext({
-      type: ActionType.Modal,
-      state: {
-        enabled: true,
-        title: '系統訊息',
-        body: createElement(CountdownMessage, { body, seconds: 30 }),
-        label: ['確認'],
-        onClose: () => {},
-      },
-    });
-  };
 
   const onError = (argument: TArgument, options: TOptions) => {
     if (ERROR_HANDLING.backToHome) {
@@ -124,11 +114,11 @@ const useGenerateVideo = () => {
       } else if (respond.code === 'content_blocked') {
         track({ pageName: 'Ai生成錯誤', type: style });
         if (ERROR_HANDLING.backToHome) {
-          onFail();
-        } else setState(respond);
-        showCountdownMessage(
-          '您的服裝或配件上的圖案可能涉及版權，這次無法產生影片。請換件衣服，或拿下帽子、配件後，再體驗一次。',
-        );
+          onFail(CONTENT_BLOCKED_MESSAGE);
+          return;
+        }
+        setState(respond);
+        showCountdownMessage(CONTENT_BLOCKED_MESSAGE);
       } else onError(argument, options);
     } catch (error) {
       reportError({ source: REST_PATH.generateVideo, style, error });

@@ -41,7 +41,7 @@ src/pages/game/
         │   ├── misc.tsx   相機串流的開啟、共用與釋放
         │   ├── video/     預覽與擷取
         │   └── steps/     logo、shootingPosition、countDown、captureAndConfirm、prompt
-        ├── processing/  左影片右進度條，retryNotice/ 為自動重試提示，
+        ├── processing/  左影片右進度條，
         │                playButton/ 為生成完成後取代進度條的按鈕
         ├── preview/     自動播放成品
         ├── guide/       歡迎實機體驗
@@ -106,19 +106,19 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 - localhost 上照片寬度 ≤ 100px 時，也會在 `saveImage` 後改走假流程；`resultBase64` 的預設圖就是 100px。
 - `videoURL` 是本機檔案，給 `preview` 播放；`cloudVideoURL` 是 BunnyCDN 網址，給 QR code 使用。上傳完成才會出現進入 `preview` 的按鈕。
 - 進度條是固定 220 秒的動畫，與實際進度無關。自動重試時從目前位置放慢，不倒退。
-- Google 回 429 時，API 回 `code: 'rate_limited'`，由 `useGenerateVideo` 依 `RATE_LIMIT_RETRY`（`src/settings/config.ts`）等待後重送，`processing` 以 `retryNotice` 顯示倒數。重試寫在前端，每次請求才各有完整的 280 秒逾時。每次 429 都會寫入 `errorLog`；次數用完才照下方規則處理。SDK 的 `maxRetries: 0` 不要打開，5xx 重送可能重複計費。
+- Google 回 429 時，API 回 `code: 'rate_limited'`，由 `useGenerateVideo` 依 `RATE_LIMIT_RETRY`（`src/settings/config.ts`）等待後重送；畫面不顯示任何重試訊息，只放慢進度條（客戶要求）。重試寫在前端，每次請求才各有完整的 280 秒逾時。每次 429 都會寫入 `errorLog`；次數用完才照下方規則處理。SDK 的 `maxRetries: 0` 不要打開，5xx 重送可能重複計費。
 
 出錯時的處理由 `src/settings/config.ts` 的 `ERROR_HANDLING` 控制：
 
 - `saveToMongoDB`：把錯誤寫進 MongoDB 的 `errorLog`（實際 collection 名稱是 `errorlogs`）。由 `hooks/reportError.ts` 寫入，涵蓋 `saveImage`、`generateVideo`、`uploadLocalVideo` 與遊戲開始時的相機錯誤。寫入失敗只留 console。
-- `backToHome`：`true` 時，存照片、生成、上傳任一步失敗（含 `no_video`）都直接回 `entry`，不顯示訊息；這是客戶的要求。唯一例外是 `content_blocked`，回 `entry` 後以 30 秒 Modal 請客人換衣服或拿下配件。相機錯誤不受此開關影響，仍停在 `error`。錯誤與成功結果都以 `Lower` 的 `createRound()` 綁定當輪，回到 `entry` 後晚到的一律忽略；新增 API 呼叫時也要傳入並檢查 `isActive()`。
+- `backToHome`：`true` 時，存照片、生成、上傳任一步失敗（含 `no_video`）都回 `entry`，並顯示 5 秒自動關閉的 Modal「請再試一次」；這是客戶的要求。只有 `content_blocked` 的文案不同，請客人重試並檢查服飾圖案。訊息由 `Lower` 的 `onFail(message?)` 顯示，秒數在 `hooks/useCountdownMessage.ts`。相機錯誤不受此開關影響，仍停在 `error`。錯誤與成功結果都以 `Lower` 的 `createRound()` 綁定當輪，回到 `entry` 後晚到的一律忽略；新增 API 呼叫時也要傳入並檢查 `isActive()`。
 
 `backToHome: false` 時，`generateVideo` 失敗的分流（API 一律回 HTTP 200，以 `res` 和 `code` 判斷）：
 
 | 情況                           | 結果                                   |
 | ------------------------------ | -------------------------------------- |
-| `code: 'no_video'`             | 回 `entry`，彈出 30 秒自動關閉的 Modal |
-| `code: 'content_blocked'`      | 回 `entry`，彈出 30 秒自動關閉的 Modal |
+| `code: 'no_video'`             | 回 `entry`，彈出 5 秒自動關閉的 Modal  |
+| `code: 'content_blocked'`      | 回 `entry`，彈出 5 秒自動關閉的 Modal  |
 | 其他失敗，本次頁面載入的第一次 | Modal「再試一次」，按下後重送          |
 | 其他失敗，第二次起             | Modal「暫停服務」，按下後進 `error`    |
 

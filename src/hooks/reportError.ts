@@ -5,8 +5,8 @@ import { SETTING, TErrorLog } from '../../setting';
 
 const MAX_DETAIL_LENGTH = 5000;
 
-/** 流程出錯時呼叫，把畫面帶回首頁。回傳 false 代表這次體驗早已結束，畫面不會變動。 */
-export type TOnFail = () => boolean;
+/** 流程出錯時呼叫，把畫面帶回首頁並顯示訊息（預設「請再試一次」）。回傳 false 代表這次體驗早已結束，畫面不會變動。 */
+export type TOnFail = (message?: string) => boolean;
 
 /** 一次體驗。客人離開後，晚到的結果一律忽略，避免出現在下一位客人的畫面 */
 export type TRound = {
