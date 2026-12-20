@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 /** 每天重開的時間，24 小時制 HH:MM */
 const RESTART_AT = process.env.KIOSK_RESTART_AT || '04:00';
+/** 測試用：每幾分鐘重開一次，設定後不看 RESTART_AT */
+const RESTART_EVERY = Number(process.env.KIOSK_RESTART_EVERY) || 0;
 /** 電腦睡眠而錯過時間時，超過幾分鐘就等隔天，避免在營業時間重開 */
 const RESTART_WINDOW_MINUTES = 60;
 
@@ -218,6 +220,7 @@ const lock = () =>
   });
 
 const getNextRestart = () => {
+  if (RESTART_EVERY > 0) return new Date(Date.now() + RESTART_EVERY * 60_000);
   const [hour, minute] = RESTART_AT.split(':').map(Number);
   const next = new Date();
   next.setHours(hour, minute, 0, 0);
@@ -237,7 +240,9 @@ const main = async () => {
 
   let nextRestart = getNextRestart();
   let failures = 0;
-  log(`完成，每天 ${RESTART_AT} 自動重開。請不要關閉這個視窗`);
+  log(
+    `完成，${RESTART_EVERY > 0 ? `每 ${RESTART_EVERY} 分鐘` : `每天 ${RESTART_AT}`} 自動重開。請不要關閉這個視窗`,
+  );
 
   for (;;) {
     await wait(CHECK_INTERVAL);
@@ -246,7 +251,7 @@ const main = async () => {
     if (lateMinutes >= 0) {
       nextRestart = getNextRestart();
       if (lateMinutes <= RESTART_WINDOW_MINUTES) {
-        log('每日重開');
+        log('定時重開');
         await restartAll();
         failures = 0;
         continue;

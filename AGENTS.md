@@ -74,7 +74,7 @@ Game 依賴的外部檔案
 - **啟動前檢查**：缺 `.env.local`、`src/pages/.env.local` 或 `node_modules` 會停住並說明；`netlify-cli` 逾時不足 280 秒只會警告。
 - **第一次設定**：在 Chrome 允許相機、選相機、按「Sure, let's go」，之後自動跳過。
 - **離開**：先關黑色視窗，再到 Chrome 按 `Alt+F4`。順序相反時 Chrome 會自動重開。
-- **改時間**：改 `scripts/windows.js` 的 `RESTART_AT`。
+- **改時間**：改 `scripts/windows.js` 的 `RESTART_AT`。測試時可設環境變數 `KIOSK_RESTART_EVERY=1`，每 1 分鐘重開一次（Mac 版也適用）。
 - **紀錄**：`logs/kiosk.log` 是重開紀錄，`logs/serve.log` 是 Netlify 與 Vite 的輸出。
 - 重開時會結束占用 8888、5173、3999 的 node，所以只在展場電腦執行。
 - `scripts/dev.js` 在 Windows 會設定 `KIOSK=1`，Vite 才不會另開瀏覽器。
