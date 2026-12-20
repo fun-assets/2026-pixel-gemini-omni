@@ -134,7 +134,7 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 
 - localhost 上照片寬度 ≤ 100px 時，也會在 `saveImage` 後改走假流程；`resultBase64` 的預設圖就是 100px。
 - `videoURL` 是本機檔案，給 `preview` 播放；`cloudVideoURL` 是 BunnyCDN 網址，給 QR code 使用。上傳完成才會出現進入 `preview` 的按鈕。
-- 進度條是固定 220 秒的動畫，與實際進度無關。自動重試時從目前位置放慢，不倒退。
+- 進度條是固定 80 秒的動畫，與實際進度無關。自動重試時從目前位置放慢，不倒退。
 - Google 回 429 時，API 回 `code: 'rate_limited'`，由 `useGenerateVideo` 依 `RATE_LIMIT_RETRY`（`src/settings/config.ts`）等待後重送；畫面不顯示任何重試訊息，只放慢進度條（客戶要求）。重試寫在前端，每次請求才各有完整的 280 秒逾時。每次 429 都會寫入 `errorLog`；次數用完才照下方規則處理。SDK 的 `maxRetries: 0` 不要打開，5xx 重送可能重複計費。
 
 出錯時的處理由 `src/settings/config.ts` 的 `ERROR_HANDLING` 控制：

@@ -5,7 +5,7 @@ import { memo, useContext, useEffect, useState } from 'react';
 import './index.less';
 import PlayButton from './playButton';
 
-const GENERATE_DURATION = 220000;
+const GENERATE_DURATION = 80000;
 
 const Processing = memo(() => {
   const [{ generatedVideo, videoRetry }] = useContext(GameContext);
