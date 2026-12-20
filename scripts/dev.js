@@ -1,5 +1,8 @@
 import { spawn } from 'node:child_process';
 
+// 展場電腦是 Windows，由 pixel-omni-chrome.bat 開 Chrome，所以不讓 Vite 自動開瀏覽器（見 vite.config.ts）
+if (process.platform === 'win32') process.env.KIOSK = '1';
+
 // 1. 啟動 netlify dev 並指定資料夾為 dist
 const netlify = spawn('npx netlify dev --dir=dist', { shell: true });
 

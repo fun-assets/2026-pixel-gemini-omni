@@ -67,6 +67,21 @@ Game 依賴的外部檔案
 
 ## 展場模式
 
+### Windows（展場電腦）
+
+雙擊 `pixel-omni-start.bat`，視窗不要關。`scripts/windows.js` 會執行 `npm run serve`、用 `pixel-omni-chrome.bat` 開全螢幕 Chrome、防止睡眠，並在每天 04:00 全部重開；服務或 Chrome 當掉也會自動重開。
+
+- **啟動前檢查**：缺 `.env.local`、`src/pages/.env.local` 或 `node_modules` 會停住並說明；`netlify-cli` 逾時不足 280 秒只會警告。
+- **第一次設定**：在 Chrome 允許相機、選相機、按「Sure, let's go」，之後自動跳過。
+- **離開**：先關黑色視窗，再到 Chrome 按 `Alt+F4`。順序相反時 Chrome 會自動重開。
+- **改時間**：改 `scripts/windows.js` 的 `RESTART_AT`。
+- **紀錄**：`logs/kiosk.log` 是重開紀錄，`logs/serve.log` 是 Netlify 與 Vite 的輸出。
+- 重開時會結束占用 8888、5173、3999 的 node，所以只在展場電腦執行。
+- `scripts/dev.js` 在 Windows 會設定 `KIOSK=1`，Vite 才不會另開瀏覽器。
+- `.bat` 只能寫 ASCII，並維持 CRLF 換行。
+
+### Mac
+
 用 `npm run kiosk`（或雙擊 `pixel-omni-kiosk.command`），只支援 macOS 與 Chrome。`scripts/kiosk.js` 會啟動 Netlify、Vite 與全螢幕 Chrome，並在每天 04:00 全部重開，再自動回到首頁。不要和 `npm run serve` 同時執行，port 會衝突。
 
 - **第一次設定**：在開啟的 Chrome 允許相機、選相機、按「Sure, let's go」。選擇會存在 `localStorage`，之後自動跳過 `webcamPicker`；找不到那台相機時等約 30 秒，仍找不到就停在選擇頁。
