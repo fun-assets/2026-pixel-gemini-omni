@@ -10,6 +10,7 @@ import {
   startWebcam,
 } from '../main/lower/webcam/misc';
 import Sounds from '@/components/sounds';
+import { findSavedWebcam, KIOSK, saveWebcam } from './kiosk';
 
 const WebcamDisplay = memo(() => {
   const [, setContext] = useContext(Context);
@@ -55,6 +56,7 @@ const WebcamPicker = memo(() => {
   const [, setContext] = useContext(Context);
   const [, setState] = useContext(GameContext);
   const isMountedRef = useRef(true);
+  const isStartedRef = useRef(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [webcamDeviceId, setWebcamDeviceId] = useState('');
 
@@ -108,6 +110,34 @@ const WebcamPicker = memo(() => {
     });
   };
 
+  const start = () => {
+    isStartedRef.current = true;
+    const tracks = new Sounds({
+      onError,
+      onload: () => {
+        setSoundsLoaded(true);
+      },
+    });
+    tracks.preload('onStart');
+    setContext({ type: ActionType.Sounds, state: { tracks } });
+  };
+
+  useEffect(() => {
+    if (!KIOSK) return;
+    let isActive = true;
+    findSavedWebcam(() => isActive)
+      .then((device) => {
+        // 等待期間有人手動按下開始，就以手動選的為準
+        if (!device || !isActive || isStartedRef.current) return;
+        setWebcamDeviceId(device.deviceId);
+        start();
+      })
+      .catch((error) => console.error('自動選擇相機失敗，請手動選擇', error));
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
   return (
     <div className='bg-canyon-medium relative flex h-full w-full flex-col items-center justify-center rounded-3xl'>
       <div className='aspect-9/16 h-[40%] w-auto'>
@@ -142,17 +172,11 @@ const WebcamPicker = memo(() => {
           className='btn btn-xl w-full'
           disabled={!webcamDeviceId}
           onClick={() => {
-            // full screen
-            const tracks = new Sounds({
-              onError,
-              onload: () => {
-                setSoundsLoaded(true);
-              },
-            });
-            tracks.preload('onStart');
-            setContext({ type: ActionType.Sounds, state: { tracks } });
-
-            if (document.documentElement.requestFullscreen) {
+            const device = devices.find(({ deviceId }) => deviceId === webcamDeviceId);
+            if (KIOSK && device) saveWebcam(device);
+            start();
+            // 展場模式的全螢幕由 Chrome 的 --kiosk 負責
+            if (!KIOSK && document.documentElement.requestFullscreen) {
               document.documentElement.requestFullscreen();
             }
           }}

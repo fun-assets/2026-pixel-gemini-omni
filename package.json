@@ -12,7 +12,8 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "deploy": "NODE_ENV=production netlify deploy --dir=dist",
     "deploy:prod": "NODE_ENV=production netlify deploy --dir=dist --prod",
-    "serve": "cross-env NODE_ENV=local CHOKIDAR_USEPOLLING=true node scripts/dev.js"
+    "serve": "cross-env NODE_ENV=local CHOKIDAR_USEPOLLING=true node scripts/dev.js",
+    "kiosk": "cross-env NODE_ENV=local CHOKIDAR_USEPOLLING=true node scripts/kiosk.js"
   },
   "dependencies": {
     "@auth0/auth0-react": "^2.24.0",

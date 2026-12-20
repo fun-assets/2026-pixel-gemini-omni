@@ -11,6 +11,7 @@
 
 - [目錄結構](#目錄結構)
 - [啟動](#啟動)
+- [展場模式](#展場模式)
 - [流程狀態機](#流程狀態機)
 - [影片生成管線](#影片生成管線)
 - [狀態放哪裡](#狀態放哪裡)
@@ -63,6 +64,19 @@ Game 依賴的外部檔案
 用 `npm run serve`（或雙擊 `pixel-omni-serve.command`）。它會先開 Netlify functions（8888），就緒後自動帶起 Vite（5173），所以 `dev:serve` 會重複啟動 Vite。
 
 網址必須是 `localhost`。改用 `127.0.0.1` 或 `--host` 印出的區網 IP 開啟時不會報錯，但生成會走假流程、pageView 不送出，API 位址也會改用 `VITE_API_PATH`。
+
+## 展場模式
+
+用 `npm run kiosk`（或雙擊 `pixel-omni-kiosk.command`），只支援 macOS 與 Chrome。`scripts/kiosk.js` 會啟動 Netlify、Vite 與全螢幕 Chrome，並在每天 04:00 全部重開，再自動回到首頁。不要和 `npm run serve` 同時執行，port 會衝突。
+
+- **第一次設定**：在開啟的 Chrome 允許相機、選相機、按「Sure, let's go」。選擇會存在 `localStorage`，之後自動跳過 `webcamPicker`；找不到那台相機時等約 30 秒，仍找不到就停在選擇頁。
+- **改時間**：改 `scripts/kiosk.js` 的 `RESTART_AT`，或用環境變數 `KIOSK_RESTART_AT=03:30`。電腦睡眠而錯過超過 60 分鐘時，等隔天才重開。
+- **當掉時**：Netlify、Vite、Chrome 任一個意外結束都會自動重開。紀錄在 `logs/kiosk.log`。
+- **離開**：在 Chrome 按 `Cmd+Q`（到下次定時重開前不會再開啟），再到終端機按 `Ctrl+C`。
+- Chrome 用獨立設定檔 `~/Library/Application Support/pixel-omni-kiosk`，刪掉它就要重做第一次設定。
+- 網址是 `https://localhost:5173/?kiosk=1`；憑證由 `vite-plugin-mkcert` 產生，新機器要先信任，否則 Chrome 會停在警告頁。
+- Chrome 要用 `open` 啟動，直接執行 binary 時，相機權限會算在終端機上。
+- 是否由人員關閉，看設定檔裡的 `SingletonLock` 是否還在；`Preferences` 的 `exit_type` 實測不可靠。
 
 ## 流程狀態機
 
@@ -170,6 +184,7 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 | `?error=1` | 初始 step 為 `error`（仍須先過 `webcamPicker`） |
 | `?db=1`    | 停止送出 tracking 與錯誤紀錄                    |
 | `?mock=`   | 模擬錯誤，供錄影示範，見下方                    |
+| `?kiosk=1` | 展場模式，自動選回上次的相機並進首頁            |
 
 ### 模擬錯誤（`?mock=`）
 

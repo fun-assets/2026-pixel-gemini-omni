@@ -53,10 +53,11 @@ export default defineConfig(async ({ mode }) => {
       },
     },
     server: {
-      open: true,
+      // 展場模式由 scripts/kiosk.js 自己開 Chrome
+      open: !process.env.KIOSK,
       port: 5173,
       proxy: {
-        '/api': 'http://localhost:8888',
+        '/api': `http://localhost:${process.env.KIOSK_API_PORT || 8888}`,
       },
     },
   };
