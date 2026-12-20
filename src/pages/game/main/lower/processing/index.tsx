@@ -4,7 +4,6 @@ import useTween, { Bezier } from 'lesca-use-tween';
 import { memo, useContext, useEffect, useState } from 'react';
 import './index.less';
 import PlayButton from './playButton';
-import RetryNotice from './retryNotice';
 
 const GENERATE_DURATION = 220000;
 
@@ -53,7 +52,6 @@ const Processing = memo(() => {
                   <div className='bar'>
                     <div style={style} />
                   </div>
-                  {videoRetry && !generatedVideo && <RetryNotice {...videoRetry} />}
                 </div>
               </>
             )}

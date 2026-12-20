@@ -1,4 +1,5 @@
 import type { TRound } from '@/hooks/reportError';
+import useCountdownMessage from '@/hooks/useCountdownMessage';
 import useGenerateVideo from '@/hooks/useGenerateVideo';
 import useLocalVideoUpload from '@/hooks/useLocalVideoUpload';
 import useSaveImage from '@/hooks/useSaveImage';
@@ -29,6 +30,7 @@ const Lower = memo(() => {
   const promptText = GameStyles[styleSelected]?.prompt ?? GameStyles[0].prompt;
   const currentName = GameStyles[styleSelected]?.name ?? GameStyles[0].name;
 
+  const showCountdownMessage = useCountdownMessage();
   const [saveImageResponse, saveImage] = useSaveImage();
   const [videoOperationResponse, videoAIOperationFetch] = useVideoOperation();
   const [videoAIResponse, videoAIFetch] = useGenerateVideo();
@@ -55,10 +57,11 @@ const Lower = memo(() => {
     const isActive = () => round === roundRef.current;
     return {
       isActive,
-      onFail: () => {
+      onFail: (message = '請再試一次') => {
         if (!isActive()) return false;
         waitingSaveImageResponseRef.current = false;
         setState((S) => ({ ...S, step: GameLowerStepType.entry }));
+        showCountdownMessage(message);
         return true;
       },
     };
