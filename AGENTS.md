@@ -115,12 +115,12 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 
 `backToHome: false` 時，`generateVideo` 失敗的分流（API 一律回 HTTP 200，以 `res` 和 `code` 判斷）：
 
-| 情況                           | 結果                                   |
-| ------------------------------ | -------------------------------------- |
-| `code: 'no_video'`             | 回 `entry`，彈出 5 秒自動關閉的 Modal  |
-| `code: 'content_blocked'`      | 回 `entry`，彈出 5 秒自動關閉的 Modal  |
-| 其他失敗，本次頁面載入的第一次 | Modal「再試一次」，按下後重送          |
-| 其他失敗，第二次起             | Modal「暫停服務」，按下後進 `error`    |
+| 情況                           | 結果                                  |
+| ------------------------------ | ------------------------------------- |
+| `code: 'no_video'`             | 回 `entry`，彈出 5 秒自動關閉的 Modal |
+| `code: 'content_blocked'`      | 回 `entry`，彈出 5 秒自動關閉的 Modal |
+| 其他失敗，本次頁面載入的第一次 | Modal「再試一次」，按下後重送         |
+| 其他失敗，第二次起             | Modal「暫停服務」，按下後進 `error`   |
 
 新增失敗類型時用 `code` 分流（型別是 `TVideoResponseCode`），`msg` 可能是模型的原始文字。
 
@@ -175,13 +175,13 @@ localhost：  saveImage → generateVideo → uploadLocalVideo → generatedVide
 
 只能用 `localhost` 開啟。期間不呼叫任何 API、不計費，也不寫 tracking 與錯誤紀錄；打錯值時視為 `error`。
 
-| 值          | 情境                                         |
-| ----------- | -------------------------------------------- |
-| `copyright` | 版權封鎖，回 `entry` 並顯示 30 秒 Modal      |
-| `busy`      | 429，倒數 5 秒重試一次後成功，播放風格示意片 |
-| `busy-fail` | 429，重試 3 次都失敗，回 `entry`             |
-| `error`     | 其他錯誤，直接回 `entry`                     |
-| `camera`    | 相機異常，停在 `error`                       |
+| 值          | 情境                                               |
+| ----------- | -------------------------------------------------- |
+| `copyright` | 版權封鎖，回 `entry` 並顯示 5 秒 Modal             |
+| `busy`      | 429，等 5 秒重試一次後成功，播放風格示意片         |
+| `busy-fail` | 429，重試 3 次都失敗，回 `entry` 並顯示 5 秒 Modal |
+| `error`     | 其他錯誤，回 `entry` 並顯示 5 秒 Modal             |
+| `camera`    | 相機異常，停在 `error`                             |
 
 實作在 `src/hooks/postApi.ts`。體驗流程新增 API 呼叫時要用 `postApi`，不要直接用 `Fetcher.post`，否則模擬時會打到真的 API。模擬回應會等進入 `processing` 才開始計時。
 

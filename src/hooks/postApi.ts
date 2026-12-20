@@ -23,7 +23,7 @@ export const MOCK = getMock();
 
 /** 進入等待畫面後，過幾秒才回應 */
 const RESPONSE_DELAY = 6000;
-/** 429 的倒數秒數，正式環境預設為 30 秒 */
+/** 429 的等待秒數，正式環境預設為 30 秒 */
 const RETRY_AFTER = 5;
 const VIDEO_URL = 'https://npm-demo.b-cdn.net/googlePixel/12525359_2160_3840_50fps.mp4';
 
