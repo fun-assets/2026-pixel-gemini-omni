@@ -69,10 +69,12 @@ Game 依賴的外部檔案
 
 ### Windows（展場電腦）
 
-雙擊 `pixel-omni-start.bat`，視窗不要關。`scripts/windows.js` 會執行 `npm run serve`、用 `pixel-omni-chrome.bat` 開全螢幕 Chrome、防止睡眠，並在每天 04:00 全部重開；服務或 Chrome 當掉也會自動重開。
+雙擊 `pixel-omni-start.bat`，視窗不要關。`scripts/windows.js` 會執行 `npm run serve`、用 `pixel-omni-chrome.bat` 開全螢幕 Chrome、防止睡眠，並在每天 11:00 全部重開；服務或 Chrome 當掉也會自動重開。
 
 - **啟動前檢查**：缺 `.env.local`、`src/pages/.env.local` 或 `node_modules` 會停住並說明；`netlify-cli` 逾時不足 280 秒只會警告。
 - **第一次設定**：在 Chrome 允許相機、選相機、按「Sure, let's go」，之後自動跳過。
+- **雙螢幕**：每次開 Chrome 前自動選螢幕，先找唯一的直式螢幕，分不出來就選非主要螢幕。啟動時會列出各螢幕編號，選錯時改 `scripts/windows.js` 的 `SCREEN`，或設環境變數 `KIOSK_SCREEN=2`。Windows 要設為「延伸這些顯示器」。
+- **螢幕打開就重開**：每 30 秒檢查螢幕數量，變多時全部重開，當天的定時重開就略過。有些螢幕關掉後 Windows 仍當作接著，偵測不到，這時由每天 11:00 的重開補上。`logs/kiosk.log` 出現「螢幕關閉」代表偵測得到。
 - **離開**：先關黑色視窗，再到 Chrome 按 `Alt+F4`。順序相反時 Chrome 會自動重開。
 - **改時間**：改 `scripts/windows.js` 的 `RESTART_AT`。測試時可設環境變數 `KIOSK_RESTART_EVERY=1`，每 1 分鐘重開一次（Mac 版也適用）。
 - **紀錄**：`logs/kiosk.log` 是重開紀錄，`logs/serve.log` 是 Netlify 與 Vite 的輸出。
@@ -82,7 +84,7 @@ Game 依賴的外部檔案
 
 ### Mac
 
-用 `npm run kiosk`（或雙擊 `pixel-omni-kiosk.command`），只支援 macOS 與 Chrome。`scripts/kiosk.js` 會啟動 Netlify、Vite 與全螢幕 Chrome，並在每天 04:00 全部重開，再自動回到首頁。不要和 `npm run serve` 同時執行，port 會衝突。
+用 `npm run kiosk`（或雙擊 `pixel-omni-kiosk.command`），只支援 macOS 與 Chrome。`scripts/kiosk.js` 會啟動 Netlify、Vite 與全螢幕 Chrome，並在每天 11:00 全部重開，再自動回到首頁。不要和 `npm run serve` 同時執行，port 會衝突。
 
 - **第一次設定**：在開啟的 Chrome 允許相機、選相機、按「Sure, let's go」。選擇會存在 `localStorage`，之後自動跳過 `webcamPicker`；找不到那台相機時等約 30 秒，仍找不到就停在選擇頁。
 - **改時間**：改 `scripts/kiosk.js` 的 `RESTART_AT`，或用環境變數 `KIOSK_RESTART_AT=03:30`。電腦睡眠而錯過超過 60 分鐘時，等隔天才重開。

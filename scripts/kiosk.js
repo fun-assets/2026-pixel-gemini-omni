@@ -10,7 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** 每天重開的時間，24 小時制 HH:MM */
-const RESTART_AT = process.env.KIOSK_RESTART_AT || '04:00';
+const RESTART_AT = process.env.KIOSK_RESTART_AT || '11:00';
 /** 測試用：每幾分鐘重開一次，設定後不看 RESTART_AT */
 const RESTART_EVERY = Number(process.env.KIOSK_RESTART_EVERY) || 0;
 /** 電腦睡眠而錯過時間時，超過幾分鐘就等隔天，避免在營業時間重開 */
